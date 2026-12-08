@@ -69,8 +69,13 @@ jobs:
         run: ./gradlew check --configuration-cache --build-cache
 
       - name: Run gametests
+        id: gametests
         timeout-minutes: 10
         run: ./gradlew runGametest --no-daemon --stacktrace
+
+      - name: Show gametest failures
+        if: failure() && steps.gametests.outcome == 'failure'
+        run: python3 .github/scripts/gametest-failures.py
 
       - name: Dedicated server smoke boot
         run: .github/scripts/server-smoke-boot.sh
