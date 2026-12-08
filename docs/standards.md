@@ -78,7 +78,7 @@ Every pull request and every push to `main` runs `.github/workflows/cicd.yml`:
 2. `./gradlew spotlessCheck`, then `./gradlew check`.
 3. `./gradlew runGametest`. A failing gametest fails the build.
 4. `.github/scripts/server-smoke-boot.sh`, which accepts the EULA, boots a real dedicated server, waits for `Done (`, sends `stop`, and fails unless the server exits cleanly and logs Loot Lock's initialization line.
-5. Publish the unit and client test report and the gametest report, and upload the coverage report.
+5. Upload the coverage report.
 6. On failure, upload `build/gametest/`, `run/logs/`, and `run/crash-reports/`.
 7. Build a snapshot jar versioned `1.0.0-SNAPSHOT-<sha>` and upload it as an artifact.
 
