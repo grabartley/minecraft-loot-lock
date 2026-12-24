@@ -4,7 +4,7 @@ These records capture **why** Loot Lock is built the way it is. They are not spe
 
 A record is historical. When a decision changes, add a new record superseding the old one rather than editing it, so the reasoning behind the original choice is not lost.
 
-Shared engineering standards across all the mods in this family live in [`../standards.md`](../standards.md).
+The engineering standards for every mod in this family are the [shared mod standards](https://github.com/grabartley/grabartley-plugins/blob/main/plugins/minecraft-modding/standards.md).
 
 | Record | Decision |
 |---|---|

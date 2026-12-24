@@ -11,7 +11,7 @@
 			<property name="id" value="NoComments"/>
 			<property name="query" value="//SINGLE_LINE_COMMENT | //BLOCK_COMMENT_BEGIN"/>
 			<message key="matchxpath.match"
-					value="Source carries a comment. docs/standards.md: the source carries no comments at all, not explanatory ones, not javadoc, not &quot;why&quot; ones. Reshape the code until its names carry the meaning, or record the reasoning in docs/adr/."/>
+					value="Source carries a comment. https://github.com/grabartley/grabartley-plugins/blob/main/plugins/minecraft-modding/standards.md: the source carries no comments at all, not explanatory ones, not javadoc, not &quot;why&quot; ones. Reshape the code until its names carry the meaning, or record the reasoning in docs/adr/."/>
 		</module>
 	</module>
 </module>
