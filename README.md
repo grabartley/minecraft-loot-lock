@@ -223,9 +223,9 @@ Gradle and Fabric Loom, with Spotless formatting, JaCoCo coverage, Fabric GameTe
 
 ## Documentation
 
-- [`docs/standards.md`](docs/standards.md) covers the engineering standards shared across these mods, and how Loot Lock applies them
+- [The shared mod standards](https://github.com/grabartley/grabartley-plugins/blob/main/plugins/minecraft-modding/standards.md) cover how all these mods are written and tested
 - [`docs/adr/`](docs/adr/README.md) records the architecture decisions behind this mod and the reasoning for each
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) covers local setup, the side-safety rules, and the validation to run before a pull request
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) covers local setup, the side-safety rules, how settings and player files are saved, gametests, translations, releases, and the validation to run before a pull request
 
 ## Open Source
 
