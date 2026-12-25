@@ -11,4 +11,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface ScreenAccessor {
   @Invoker("addDrawableChild")
   <T extends Element & Drawable & Selectable> T lootlock$invokeAddDrawableChild(T child);
+
+  @Invoker("addDrawable")
+  <T extends Drawable> T lootlock$invokeAddDrawable(T drawable);
 }

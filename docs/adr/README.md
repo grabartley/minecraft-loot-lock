@@ -13,3 +13,4 @@ The engineering standards for every mod in this family are the [shared mod stand
 | [0003](0003-profile-share-codes.md) | Profiles travel as versioned, compressed share codes |
 | [0004](0004-text-focus-is-released-before-the-click-is-delivered.md) | The panel releases text focus before a click reaches the screen or a recipe viewer |
 | [0005](0005-the-world-host-can-change-the-server-policy.md) | The host of a singleplayer or LAN world can change the server policy without permission level 2 |
+| [0006](0006-the-panel-draws-its-text-before-the-drag-highlight.md) | The panel draws its text as part of the screen, before the REI drag highlight |
