@@ -214,7 +214,6 @@ final class ProfileDropdown {
   }
 
   boolean handleMouseClick(double mouseX, double mouseY, int button) {
-    closeOnClickOutside(mouseX, mouseY);
     if (!panelOpen.getAsBoolean()
         || !open
         || !contains(frameX, frameY, frameW, frameH, mouseX, mouseY)) {

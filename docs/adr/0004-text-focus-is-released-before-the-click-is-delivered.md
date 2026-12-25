@@ -5,7 +5,7 @@
 
 ## Context
 
-The panel has two text fields: the Rules search and the inline profile rename. While either has focus, the **Add Hovered JEI/REI Item** key types into it instead of adding the item. A click outside the field has to end that, wherever the click lands.
+The panel has two text fields: the Rules search and the inline profile rename. While either has focus, the **Add Hovered JEI/REI Item** key types into it instead of adding the item. A left click outside the search field has to end a search, and a click outside the profile dropdown has to end a rename, wherever the click lands.
 
 Vanilla only moves focus when a widget accepts the click, so a click on empty space or an inventory slot leaves the search focused. Recipe viewers also take clicks on their own item lists before the inventory screen sees them. JEI does it in Fabric's `allowMouseClick` event. REI does it at the start of the vanilla click handler, before any Fabric screen event runs.
 

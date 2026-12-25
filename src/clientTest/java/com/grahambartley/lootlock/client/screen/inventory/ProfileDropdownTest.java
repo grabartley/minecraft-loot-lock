@@ -119,11 +119,10 @@ class ProfileDropdownTest {
   }
 
   @Test
-  void clickOutsideFrameClosesDropdownAndPassesThrough() {
+  void clickOutsideFramePassesThrough() {
     dropdown.open();
 
     assertFalse(dropdown.handleMouseClick(500, 500, 0));
-    assertFalse(dropdown.isOpen());
   }
 
   @ParameterizedTest(name = "press at ({0}, {1}) leaves dropdown open: {2}")
