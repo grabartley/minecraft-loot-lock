@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.grahambartley.lootlock.client.screen.inventory.ProfileShareController.ImportStatus;
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
@@ -83,6 +84,7 @@ class ProfileShareControllerTest {
         ProfileShareController.importCode(
             code,
             snapshot,
+            DeleteConfirmation.REQUIRED,
             (revision, name, copyFrom) -> {
               sentRevision.set(revision);
               sentName.set(name);
@@ -94,7 +96,7 @@ class ProfileShareControllerTest {
               toastSubtitle.set(subtitle);
             });
 
-    assertTrue(outcome.success());
+    assertEquals(ImportStatus.IMPORTED, outcome.status());
     assertNull(outcome.errorReason());
     assertEquals(42L, sentRevision.get());
     assertEquals(source.getName(), sentName.get());
@@ -116,25 +118,59 @@ class ProfileShareControllerTest {
         ProfileShareController.importCode(
             code,
             snapshot,
+            DeleteConfirmation.REQUIRED,
             (revision, name, copyFrom) -> {
               sentName.set(name);
               return true;
             },
             (title, subtitle) -> {});
 
-    assertTrue(outcome.success());
+    assertEquals(ImportStatus.IMPORTED, outcome.status());
     assertEquals(source.getName() + " (2)", sentName.get());
+  }
+
+  @ParameterizedTest(name = "{0} profile with confirmation {1} -> {2}")
+  @CsvSource({
+    "DELETE,          REQUIRED,     NEEDS_DELETE_CONFIRMATION",
+    "DELETE,          NOT_REQUIRED, IMPORTED",
+    "LEAVE_ON_GROUND, REQUIRED,     IMPORTED",
+    "LEAVE_ON_GROUND, NOT_REQUIRED, IMPORTED",
+  })
+  void deleteProfileIsOnlySentOnceConfirmed(
+      RejectedItemAction action, DeleteConfirmation confirmation, ImportStatus expectedStatus) {
+    LootLockProfile source = sampleProfile();
+    source.setRejectedItemAction(action);
+    List<RejectedItemAction> sentActions = new ArrayList<>();
+    AtomicInteger toastCalls = new AtomicInteger();
+
+    ProfileShareController.ImportOutcome outcome =
+        ProfileShareController.importCode(
+            ProfileShareCodec.encode(source),
+            snapshotWith(1L, "Other"),
+            confirmation,
+            (revision, name, profile) -> sentActions.add(profile.getRejectedItemAction()),
+            (title, subtitle) -> toastCalls.incrementAndGet());
+
+    boolean imported = expectedStatus == ImportStatus.IMPORTED;
+    assertEquals(expectedStatus, outcome.status());
+    assertEquals(imported ? List.of(action) : List.of(), sentActions);
+    assertEquals(imported ? 1 : 0, toastCalls.get());
   }
 
   static Stream<Arguments> importFailureCases() {
     String validCode = ProfileShareCodec.encode(sampleProfile());
+    LootLockProfile deleteProfile = sampleProfile();
+    deleteProfile.setRejectedItemAction(RejectedItemAction.DELETE);
+    String deleteCode = ProfileShareCodec.encode(deleteProfile);
     return Stream.of(
         Arguments.of(
             "decode-failure", "not a share code", snapshotWith(7L, "Other"), true, "bad_prefix", 0),
         Arguments.of("snapshot-null", "ll1.abc", null, true, "not_ready", 0),
         Arguments.of("at-capacity", validCode, fullSnapshot(50L), true, "at_capacity", 0),
         Arguments.of(
-            "create-rejected", validCode, snapshotWith(99L, "Other"), false, "not_ready", 1));
+            "create-rejected", validCode, snapshotWith(99L, "Other"), false, "not_ready", 1),
+        Arguments.of(
+            "delete-profile-at-capacity", deleteCode, fullSnapshot(50L), true, "at_capacity", 0));
   }
 
   @ParameterizedTest(name = "{0} -> {4}")
@@ -154,6 +190,7 @@ class ProfileShareControllerTest {
         ProfileShareController.importCode(
             code,
             snapshot,
+            DeleteConfirmation.REQUIRED,
             (revision, name, profile) -> {
               sinkCalls.incrementAndGet();
               return sinkSucceeds;
@@ -163,7 +200,7 @@ class ProfileShareControllerTest {
               toastSubtitle.set(subtitle);
             });
 
-    assertFalse(outcome.success());
+    assertEquals(ImportStatus.FAILED, outcome.status());
     assertEquals(expectedReason, outcome.errorReason());
     assertNotNull(outcome.errorText());
     assertNull(outcome.profile());

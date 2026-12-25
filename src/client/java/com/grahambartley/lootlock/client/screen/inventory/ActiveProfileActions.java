@@ -8,15 +8,10 @@ import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
-import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
 
 final class ActiveProfileActions {
   private ActiveProfileActions() {}
@@ -70,28 +65,11 @@ final class ActiveProfileActions {
       return;
     }
     if (action == RejectedItemAction.DELETE && shouldConfirmEnableDelete()) {
-      openDeleteConfirmScreen();
+      DeleteConfirmation.prompt(
+          () -> mutate(draft -> draft.setRejectedItemAction(RejectedItemAction.DELETE)));
       return;
     }
     mutate(draft -> draft.setRejectedItemAction(action));
-  }
-
-  private static void openDeleteConfirmScreen() {
-    MinecraftClient client = MinecraftClient.getInstance();
-    Screen current = client == null ? null : client.currentScreen;
-    if (client == null || current == null) {
-      return;
-    }
-    client.setScreen(
-        new ConfirmScreen(
-            confirmed -> {
-              if (confirmed) {
-                mutate(draft -> draft.setRejectedItemAction(RejectedItemAction.DELETE));
-              }
-              client.setScreen(current);
-            },
-            Text.translatable(LootLockLang.CONFIRM_ENABLE_DELETE_TITLE),
-            Text.translatable(LootLockLang.CONFIRM_ENABLE_DELETE_BODY)));
   }
 
   private static boolean shouldConfirmEnableDelete() {
@@ -99,10 +77,8 @@ final class ActiveProfileActions {
     if (active.isEmpty() || active.get().getRejectedItemAction() == RejectedItemAction.DELETE) {
       return false;
     }
-    return LootLockClient.getClientSettingsManager() != null
-        && LootLockClient.getClientSettingsManager()
-            .getSettingsCopy()
-            .isConfirmBeforeEnablingDelete();
+    return DeleteConfirmation.fromSettings(LootLockClient.getClientSettingsManager())
+        == DeleteConfirmation.REQUIRED;
   }
 
   private static void mutate(Consumer<ClientDraftProfile> mutator) {

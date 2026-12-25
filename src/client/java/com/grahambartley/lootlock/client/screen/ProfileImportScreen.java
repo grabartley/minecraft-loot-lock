@@ -2,6 +2,7 @@ package com.grahambartley.lootlock.client.screen;
 
 import com.grahambartley.lootlock.client.LootLockClient;
 import com.grahambartley.lootlock.client.network.ClientMutationSync;
+import com.grahambartley.lootlock.client.screen.inventory.DeleteConfirmation;
 import com.grahambartley.lootlock.client.screen.inventory.LootLockInventoryPanel;
 import com.grahambartley.lootlock.client.screen.inventory.LootLockToast;
 import com.grahambartley.lootlock.client.screen.inventory.ProfileShareController;
@@ -64,6 +65,7 @@ public final class ProfileImportScreen extends Screen {
     int fieldY = descriptionY + LINE_HEIGHT * DESCRIPTION_MAX_LINES + ROW_GAP;
     errorY = fieldY + FIELD_HEIGHT + ROW_GAP;
 
+    String enteredCode = codeField == null ? "" : codeField.getText();
     codeField =
         new TextFieldWidget(
             textRenderer,
@@ -73,6 +75,7 @@ public final class ProfileImportScreen extends Screen {
             FIELD_HEIGHT,
             Text.translatable(LootLockLang.IMPORT_MODAL_PLACEHOLDER));
     codeField.setMaxLength(PacketLimits.MAX_SHARE_CODE_LENGTH);
+    codeField.setText(enteredCode);
     codeField.setPlaceholder(Text.translatable(LootLockLang.IMPORT_MODAL_PLACEHOLDER));
     addDrawableChild(codeField);
     setInitialFocus(codeField);
@@ -129,7 +132,11 @@ public final class ProfileImportScreen extends Screen {
     client.setScreen(returnTo);
   }
 
-  void attemptImport() {
+  private void attemptImport() {
+    attemptImport(DeleteConfirmation.fromSettings(LootLockClient.getClientSettingsManager()));
+  }
+
+  private void attemptImport(DeleteConfirmation deleteConfirmation) {
     if (codeField == null) {
       return;
     }
@@ -139,17 +146,24 @@ public final class ProfileImportScreen extends Screen {
         ProfileShareController.importCode(
             codeField.getText(),
             snapshot.orElse(null),
+            deleteConfirmation,
             ClientMutationSync::sendCreateRequest,
             (title, subtitle) -> LootLockToast.show(client, title, subtitle));
-    if (outcome.success()) {
-      inlineError = null;
-      LootLockInventoryPanel.requestDropdownReopen();
-      close();
-      return;
+    switch (outcome.status()) {
+      case IMPORTED -> {
+        inlineError = null;
+        LootLockInventoryPanel.requestDropdownReopen();
+        close();
+      }
+      case NEEDS_DELETE_CONFIRMATION -> {
+        inlineError = null;
+        DeleteConfirmation.prompt(() -> attemptImport(DeleteConfirmation.NOT_REQUIRED));
+      }
+      case FAILED -> {
+        inlineError = outcome.errorText().copy().formatted(Formatting.RED);
+        setFocused(codeField);
+        codeField.setFocused(true);
+      }
     }
-    inlineError =
-        outcome.errorText() == null ? null : outcome.errorText().copy().formatted(Formatting.RED);
-    setFocused(codeField);
-    codeField.setFocused(true);
   }
 }

@@ -3,6 +3,7 @@ package com.grahambartley.lootlock.client.screen.inventory;
 import com.grahambartley.lootlock.client.screen.ProfileUiController;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
+import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.share.ProfileShareCodec;
 import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.function.Consumer;
@@ -16,6 +17,12 @@ public final class ProfileShareController {
       Style.EMPTY.withColor(TextColor.fromRgb(Palette.PROFILE_COLORS[1] & 0x00FFFFFF));
 
   private ProfileShareController() {}
+
+  public enum ImportStatus {
+    IMPORTED,
+    NEEDS_DELETE_CONFIRMATION,
+    FAILED
+  }
 
   @FunctionalInterface
   public interface ToastSink {
@@ -43,7 +50,11 @@ public final class ProfileShareController {
   }
 
   public static ImportOutcome importCode(
-      String code, LootLockPlayerData snapshot, CreateRequestSink createSink, ToastSink toastSink) {
+      String code,
+      LootLockPlayerData snapshot,
+      DeleteConfirmation deleteConfirmation,
+      CreateRequestSink createSink,
+      ToastSink toastSink) {
     if (snapshot == null) {
       Text errorText = Text.translatable(LootLockLang.COMMAND_ERROR_NOT_READY);
       emitErrorToast(toastSink, errorText);
@@ -60,6 +71,10 @@ public final class ProfileShareController {
       Text errorText = Text.translatable(LootLockLang.TOAST_IMPORT_AT_CAPACITY);
       emitErrorToast(toastSink, errorText);
       return ImportOutcome.error("at_capacity", errorText);
+    }
+    if (deleteConfirmation == DeleteConfirmation.REQUIRED
+        && profile.getRejectedItemAction() == RejectedItemAction.DELETE) {
+      return ImportOutcome.needsDeleteConfirmation(profile);
     }
     String resolvedName =
         ProfileUiController.nextDuplicateName(snapshot.getProfiles(), profile.getName());
@@ -96,13 +111,17 @@ public final class ProfileShareController {
   }
 
   public record ImportOutcome(
-      boolean success, String errorReason, Text errorText, LootLockProfile profile) {
+      ImportStatus status, String errorReason, Text errorText, LootLockProfile profile) {
     static ImportOutcome success(LootLockProfile profile) {
-      return new ImportOutcome(true, null, null, profile);
+      return new ImportOutcome(ImportStatus.IMPORTED, null, null, profile);
+    }
+
+    static ImportOutcome needsDeleteConfirmation(LootLockProfile profile) {
+      return new ImportOutcome(ImportStatus.NEEDS_DELETE_CONFIRMATION, null, null, profile);
     }
 
     static ImportOutcome error(String reason, Text errorText) {
-      return new ImportOutcome(false, reason, errorText, null);
+      return new ImportOutcome(ImportStatus.FAILED, reason, errorText, null);
     }
   }
 }

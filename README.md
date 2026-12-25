@@ -124,7 +124,7 @@ All commands are rooted at `/lootlock`. The in-game UI covers everything below, 
 | `/lootlock profile create <name>` | Creates a new profile with default settings. | Names are trimmed and must be 1 to 32 chars. Max 9 profiles per player. |
 | `/lootlock profile delete <name>` | Deletes a profile by name. | Cannot delete your last profile. |
 | `/lootlock profile export <name>` | Encodes the named profile as a clickable, copy-to-clipboard share code. | See the Share profiles section below. |
-| `/lootlock profile import <code>` | Decodes a `ll1.`-prefixed share code and creates a new profile from it. | Name collisions auto-suffix with `(2)`, `(3)`, etc. |
+| `/lootlock profile import <code>` | Decodes a `ll1.`-prefixed share code and creates a new profile from it. | Name collisions auto-suffix with `(2)`, `(3)`, etc. A delete-mode profile needs `confirm` after the code. |
 | `/lootlock mode denylist` | Sets active profile filter mode to denylist. | |
 | `/lootlock mode allowlist` | Sets active profile filter mode to allowlist. | |
 | `/lootlock action leave` | Sets rejected-item behaviour to leave drops on the ground. | |
@@ -198,9 +198,9 @@ Profiles can be exported as a short pasteable share code and imported back into 
 
 Run `/lootlock profile export <name>` to get back a clickable string like `ll1.eJyrViouSU3MS1ezUjI0Mlay8suvtFKK1FFKzEsBigEAyiYItQ`. Click the code in chat and Minecraft copies it to your clipboard. Paste it into Discord, a Reddit comment, a modpack readme, or anywhere else.
 
-You can also export and import without leaving the inventory. Open the Loot Lock panel, click the profile pill to expand the dropdown, hit the `E` mini button on any profile row to copy that profile's share code straight to your clipboard, or click `Import from code` under `+ New profile` to open a paste prompt that accepts a `ll1.` code and adds it as a new profile.
+You can also export and import without leaving the inventory. Open the Loot Lock panel, click the profile pill to expand the dropdown, hit the `E` mini button on any profile row to copy that profile's share code straight to your clipboard, or click `Import from code` under `+ New profile` to open a paste prompt that accepts a `ll1.` code and adds it as a new profile. If the profile uses delete mode, the prompt asks you to confirm first, unless you turned off `Confirm before deleting` in Settings.
 
-To bring a code in via chat, run `/lootlock profile import <code>`. The decoder validates the prefix, payload, and every field before creating a new profile. If the imported name collides with one you already own, the new profile is suffixed with ` (2)`, ` (3)`, and so on. Errors return a clear message rather than crashing.
+To bring a code in via chat, run `/lootlock profile import <code>`. The decoder validates the prefix, payload, and every field before creating a new profile. If the imported name collides with one you already own, the new profile is suffixed with ` (2)`, ` (3)`, and so on. A code for a delete-mode profile is only imported when you add `confirm` after it. Errors return a clear message rather than crashing.
 
 What does and does not travel inside a code:
 
