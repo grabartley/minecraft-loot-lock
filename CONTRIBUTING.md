@@ -34,7 +34,7 @@ Loot Lock supports dedicated server operation. `src/main` must stay server-safe.
 - Client tests only: `./gradlew clientTest`
 - Coverage report (unit and client tests): `./gradlew test clientTest` writes `build/reports/jacoco/test/html/index.html`
 - Gametests: `./gradlew runGametest` (report at `build/gametest-results.xml`)
-- Dedicated server: `./gradlew runServerSmoke` starts one in `build/server-smoke`, the same run CI boots, waits on and stops
+- Dedicated server: `./gradlew runServerSmoke` starts one in `build/server-smoke`, the same run CI boots, waits on and stops. The first run stops at the Minecraft EULA: set `eula=true` in `build/server-smoke/eula.txt` and run it again. Type `stop` to end it
 
 ## Settings And Player Files
 
@@ -75,7 +75,7 @@ A release is a manual run of `.github/workflows/cicd.yml` with a bump (patch, mi
 1. Bumps the version of the latest GitHub release.
 2. Builds the jar, tags `v<version>` and creates the GitHub release. Alpha and beta are marked as prereleases.
 3. Publishes the jar to Modrinth.
-4. Adds every issue closed by a pull request merged since the last release to a `v<version>` milestone and closes it.
+4. Adds every issue closed by a pull request merged since the last release to a `v<version>` milestone and closes it. A failure here never fails the release.
 
 Tick `dry_run` to build and check the upload without tagging, releasing or uploading anything.
 

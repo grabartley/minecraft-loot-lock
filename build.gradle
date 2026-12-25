@@ -35,6 +35,6 @@ configurations {
 dependencies {
 	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
-	modCompileOnly "mezz.jei:jei-1.21.1-fabric-api:${project.jei_version}"
+	modCompileOnly "mezz.jei:jei-${mod.versions.minecraft()}-fabric-api:${project.jei_version}"
 	modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}"
 }
