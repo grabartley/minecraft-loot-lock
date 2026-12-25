@@ -224,7 +224,7 @@ public final class ClientToServerPackets {
 
   private static void handleUpdateServerPolicy(
       ServerPlayerEntity player, UpdateServerPolicyPayload payload) {
-    if (!isOperator(player)) {
+    if (!ServerPolicyService.canUpdate(player)) {
       ServerToClientPackets.sendAuthoritativeSync(player);
       return;
     }
@@ -248,10 +248,6 @@ public final class ClientToServerPackets {
       LootLock.PLAYER_DATA_MANAGER.markDirty(player);
     }
     ServerToClientPackets.sendAuthoritativeSync(player);
-  }
-
-  static boolean isOperator(ServerPlayerEntity player) {
-    return player != null && player.hasPermissionLevel(2);
   }
 
   private static boolean isStale(LootLockPlayerData data, long baseRevision) {

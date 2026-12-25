@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
@@ -21,7 +19,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.server.network.ServerPlayerEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -283,20 +280,6 @@ class ClientToServerPacketsTest {
     assertFalse(result.success());
     assertEquals(ClientToServerPackets.MutationRejectionReason.STALE, result.reason());
     assertTrue(data.getProfiles().get(0).isEnabled());
-  }
-
-  @ParameterizedTest(name = "permissionLevel2={0} -> isOperator={1}")
-  @CsvSource({"true, true", "false, false"})
-  void isOperatorReflectsPermissionLevel(boolean hasPermissionLevel2, boolean expected) {
-    ServerPlayerEntity player = mock(ServerPlayerEntity.class);
-    lenient().when(player.hasPermissionLevel(2)).thenReturn(hasPermissionLevel2);
-
-    assertEquals(expected, ClientToServerPackets.isOperator(player));
-  }
-
-  @Test
-  void isOperatorReturnsFalseForNullPlayer() {
-    assertFalse(ClientToServerPackets.isOperator(null));
   }
 
   @Test

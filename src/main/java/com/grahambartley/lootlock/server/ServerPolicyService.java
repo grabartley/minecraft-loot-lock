@@ -4,10 +4,18 @@ import com.grahambartley.lootlock.LootLock;
 import com.grahambartley.lootlock.config.ConfigPaths;
 import com.grahambartley.lootlock.config.LootLockConfig;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.WorldSavePath;
 
 public final class ServerPolicyService {
+  private static final int OPERATOR_PERMISSION_LEVEL = 2;
+
   private ServerPolicyService() {}
+
+  public static boolean canUpdate(ServerPlayerEntity player) {
+    return player.hasPermissionLevel(OPERATOR_PERMISSION_LEVEL)
+        || player.getServer().isHost(player.getGameProfile());
+  }
 
   public static boolean updateAllowDeleteRejectedItems(
       MinecraftServer server, boolean allowDeleteRejectedItems) {
