@@ -1,13 +1,17 @@
 pluginManagement {
 	repositories {
 		maven {
+			name = 'Minecraft Shared'
+			url = 'https://grabartley.github.io/minecraft-shared'
+		}
+		maven {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
-		mavenCentral()
 		gradlePluginPortal()
+		mavenCentral()
+	}
+	plugins {
+		id 'com.grahambartley.shared.mod' version '0.53.2+1.21.1'
 	}
 }
-
-// Should match your modid
-rootProject.name = 'loot-lock'

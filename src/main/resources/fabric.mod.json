@@ -30,10 +30,6 @@
     ],
     "rei_client": [
       "com.grahambartley.lootlock.client.compat.rei.LootLockReiClientPlugin"
-    ],
-    "fabric-gametest": [
-      "com.grahambartley.lootlock.gametest.ItemEntityMixinGameTest",
-      "com.grahambartley.lootlock.gametest.ServerLifecycleHooksGameTest"
     ]
   },
   "mixins": [
@@ -44,10 +40,10 @@
     }
   ],
   "depends": {
-    "fabricloader": ">=0.16.5",
-    "minecraft": "~1.21.1",
+    "fabricloader": ">=${loaderVersion}",
+    "minecraft": "~${minecraftVersion}",
     "java": ">=21",
-    "fabric-api": ">=0.116.12+1.21.1"
+    "fabric-api": ">=${fabricVersion}"
   },
   "suggests": {
     "modmenu": "*",
