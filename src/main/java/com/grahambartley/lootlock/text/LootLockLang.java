@@ -236,6 +236,8 @@ public final class LootLockLang {
       "loot-lock.command.profile_export.summary.many";
   public static final String COMMAND_PROFILE_EXPORT_HOVER =
       "loot-lock.command.profile_export.hover";
+  public static final String COMMAND_PROFILE_IMPORT_DELETE_CONFIRM =
+      "loot-lock.command.profile_import.delete_confirm";
   public static final String COMMAND_PROFILE_IMPORT_FEEDBACK_SELF =
       "loot-lock.command.profile_import.feedback.self";
   public static final String COMMAND_PROFILE_IMPORT_FEEDBACK_TARGET =

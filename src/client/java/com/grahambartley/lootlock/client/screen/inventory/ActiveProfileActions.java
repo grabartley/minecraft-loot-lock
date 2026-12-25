@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-final class ActiveProfileActions {
+public final class ActiveProfileActions {
   private ActiveProfileActions() {}
 
   static Optional<LootLockProfile> activeProfile() {
@@ -70,13 +70,14 @@ final class ActiveProfileActions {
       return;
     }
     if (action == RejectedItemAction.DELETE && shouldConfirmEnableDelete()) {
-      openDeleteConfirmScreen();
+      openDeleteConfirmScreen(
+          () -> mutate(draft -> draft.setRejectedItemAction(RejectedItemAction.DELETE)));
       return;
     }
     mutate(draft -> draft.setRejectedItemAction(action));
   }
 
-  private static void openDeleteConfirmScreen() {
+  public static void openDeleteConfirmScreen(Runnable onConfirmed) {
     MinecraftClient client = MinecraftClient.getInstance();
     Screen current = client == null ? null : client.currentScreen;
     if (client == null || current == null) {
@@ -85,10 +86,10 @@ final class ActiveProfileActions {
     client.setScreen(
         new ConfirmScreen(
             confirmed -> {
-              if (confirmed) {
-                mutate(draft -> draft.setRejectedItemAction(RejectedItemAction.DELETE));
-              }
               client.setScreen(current);
+              if (confirmed) {
+                onConfirmed.run();
+              }
             },
             Text.translatable(LootLockLang.CONFIRM_ENABLE_DELETE_TITLE),
             Text.translatable(LootLockLang.CONFIRM_ENABLE_DELETE_BODY)));
@@ -99,6 +100,10 @@ final class ActiveProfileActions {
     if (active.isEmpty() || active.get().getRejectedItemAction() == RejectedItemAction.DELETE) {
       return false;
     }
+    return isDeleteConfirmationEnabled();
+  }
+
+  public static boolean isDeleteConfirmationEnabled() {
     return LootLockClient.getClientSettingsManager() != null
         && LootLockClient.getClientSettingsManager()
             .getSettingsCopy()

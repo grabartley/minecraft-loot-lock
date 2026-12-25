@@ -1,6 +1,7 @@
 package com.grahambartley.lootlock.command;
 
 import com.grahambartley.lootlock.data.LootLockProfile;
+import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.network.PacketLimits;
 import com.grahambartley.lootlock.share.ProfileShareCodec;
 import com.grahambartley.lootlock.text.LootLockLang;
@@ -15,6 +16,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 final class ProfileCommandHandlers {
+  private static final String CONFIRM_SUFFIX = " confirm";
+
   private ProfileCommandHandlers() {}
 
   static int handleProfileList(ServerCommandSource source, CommandStateContext state) {
@@ -121,8 +124,11 @@ final class ProfileCommandHandlers {
   }
 
   static int handleProfileImport(
-      ServerCommandSource source, CommandStateContext state, String rawCode) {
-    ProfileShareCodec.DecodeResult result = ProfileShareCodec.decode(rawCode);
+      ServerCommandSource source, CommandStateContext state, String rawInput) {
+    String input = rawInput.trim();
+    boolean confirmed = input.endsWith(CONFIRM_SUFFIX);
+    String code = confirmed ? input.substring(0, input.length() - CONFIRM_SUFFIX.length()) : input;
+    ProfileShareCodec.DecodeResult result = ProfileShareCodec.decode(code);
     if (result instanceof ProfileShareCodec.DecodeResult.Err err) {
       source.sendError(Text.translatable(shareCodeErrorKey(err.reason())));
       return 0;
@@ -140,6 +146,12 @@ final class ProfileCommandHandlers {
                   state.displayName(),
                   PacketLimits.MAX_PROFILES);
       source.sendError(error);
+      return 0;
+    }
+
+    if (decoded.getRejectedItemAction() == RejectedItemAction.DELETE && !confirmed) {
+      source.sendFeedback(
+          () -> Text.translatable(LootLockLang.COMMAND_PROFILE_IMPORT_DELETE_CONFIRM), false);
       return 0;
     }
 

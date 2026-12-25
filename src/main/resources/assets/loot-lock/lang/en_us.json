@@ -190,6 +190,7 @@
   "loot-lock.command.profile_export.summary.one": "Encoded %s rule into %s chars.",
   "loot-lock.command.profile_export.summary.many": "Encoded %s rules into %s chars.",
   "loot-lock.command.profile_export.hover": "Click to copy",
+  "loot-lock.command.profile_import.delete_confirm": "This profile permanently destroys rejected items. Add 'confirm' after the code to import it.",
   "loot-lock.command.profile_import.feedback.self": "Imported profile '%s' with %s rules.",
   "loot-lock.command.profile_import.feedback.target": "Imported profile '%s' with %s rules for %s.",
   "loot-lock.command.profile_import.feedback.renamed": "Imported as '%s' (%s rules); '%s' was already taken.",

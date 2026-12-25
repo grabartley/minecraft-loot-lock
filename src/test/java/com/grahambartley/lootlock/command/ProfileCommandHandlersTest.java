@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.grahambartley.lootlock.data.FilterMode;
@@ -20,6 +21,7 @@ import com.grahambartley.lootlock.server.ServerPlayerDataManager;
 import com.grahambartley.lootlock.share.ProfileShareCodec;
 import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -35,6 +37,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class ProfileCommandHandlersTest {
@@ -209,6 +212,47 @@ class ProfileCommandHandlersTest {
     assertEquals(1, result);
     assertTrue(CommandProfileEdits.findProfileByName(data, "Default (2)").isPresent());
     assertEquals(List.of(LootLockLang.COMMAND_PROFILE_IMPORT_FEEDBACK_RENAMED), feedbackKeys());
+  }
+
+  @ParameterizedTest(name = "{0} code with suffix \"{1}\" is imported: {2}")
+  @CsvSource(
+      ignoreLeadingAndTrailingWhitespace = false,
+      value = {
+        "DELETE,,false",
+        "DELETE, ,false",
+        "DELETE,confirm,false",
+        "DELETE, confirm,true",
+        "DELETE,  confirm ,true",
+        "LEAVE_ON_GROUND,,true",
+        "LEAVE_ON_GROUND, ,true",
+        "LEAVE_ON_GROUND, confirm,true",
+      })
+  void profileImportNeedsConfirmBeforeItCanDelete(
+      RejectedItemAction action, String suffix, boolean imported) {
+    LootLockProfile shared = sharedProfile("Farming");
+    shared.setRejectedItemAction(action);
+    String input = ProfileShareCodec.encode(shared) + (suffix == null ? "" : suffix);
+
+    int result = ProfileCommandHandlers.handleProfileImport(source, state(true), input);
+
+    assertEquals(imported ? 1 : 0, result);
+    assertEquals(
+        imported ? Optional.of(action) : Optional.empty(),
+        CommandProfileEdits.findProfileByName(data, "Farming")
+            .map(LootLockProfile::getRejectedItemAction));
+    verify(dataManager, times(imported ? 1 : 0)).markDirty(TARGET_UUID, 0L);
+  }
+
+  @ParameterizedTest(name = "self={0} is told how to confirm")
+  @ValueSource(booleans = {true, false})
+  void profileImportExplainsHowToConfirmDelete(boolean selfTargeted) {
+    LootLockProfile shared = sharedProfile("Farming");
+    shared.setRejectedItemAction(RejectedItemAction.DELETE);
+
+    ProfileCommandHandlers.handleProfileImport(
+        source, state(selfTargeted), ProfileShareCodec.encode(shared));
+
+    assertEquals(List.of(LootLockLang.COMMAND_PROFILE_IMPORT_DELETE_CONFIRM), feedbackKeys());
   }
 
   @Test

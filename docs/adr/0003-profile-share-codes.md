@@ -27,6 +27,8 @@ Only what describes the filter travels. The profile id, colour, and enabled stat
 
 A failure returns a reason, which maps to a translated error message, and nothing is created from a code that fails any check. The version check is looser than intended: Gson's `getAsInt` accepts `"1"` and `1.5`, and throws instead of returning a reason for a non-numeric `v`. That is tracked in #185, and this record describes the intended contract once it is fixed.
 
+A code can carry the Delete action, which destroys items, so turning it on through a code needs the same consent as turning it on by hand. The panel shows the Delete confirmation before it imports, unless the player turned off "Confirm before deleting". That setting lives on the client, so the server cannot read it. The command always asks for a trailing `confirm`, the same as `/lootlock action delete`.
+
 The panel's import path then goes through the normal create packet, so the server applies its own limits and revision checks on top (see [ADR 0001](0001-pickup-filtering-runs-on-the-server.md)).
 
 ## Consequences
