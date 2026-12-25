@@ -225,7 +225,7 @@ public final class ClientToServerPackets {
         player, applyUpdateGlobalEnable(LootLock.PLAYER_DATA_MANAGER.get(player), payload));
   }
 
-  private static void handleUpdateServerPolicy(
+  static void handleUpdateServerPolicy(
       ServerPlayerEntity player, UpdateServerPolicyPayload payload) {
     if (!ServerPolicyService.canUpdate(player)) {
       ServerToClientPackets.sendAuthoritativeSync(player);

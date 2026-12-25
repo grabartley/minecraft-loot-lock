@@ -4,12 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.data.RuleEntry;
+import com.grahambartley.lootlock.server.ServerPolicyService;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,10 +26,14 @@ import net.minecraft.SharedConstants;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 
 class ClientToServerPacketsTest {
 
@@ -392,6 +403,40 @@ class ClientToServerPacketsTest {
             newProfile("Farming", FilterMode.DENYLIST, RejectedItemAction.LEAVE_ON_GROUND, true),
             newProfile("Mining", FilterMode.ALLOWLIST, RejectedItemAction.LEAVE_ON_GROUND, false)));
     return data;
+  }
+
+  @ParameterizedTest(name = "allowed={0}, saved={1} -> syncs everyone={2}, reports error={3}")
+  @CsvSource({
+    "false, false, false, false",
+    "true,  false, false, true",
+    "true,  true,  true,  false",
+  })
+  void serverPolicyUpdateAnswersEveryOutcomeWithASync(
+      boolean allowed, boolean saved, boolean syncsEveryone, boolean reportsError) {
+    MinecraftServer server = mock(MinecraftServer.class);
+    ServerPlayerEntity player = mock(ServerPlayerEntity.class);
+    when(player.getServer()).thenReturn(server);
+
+    try (MockedStatic<ServerPolicyService> policy = mockStatic(ServerPolicyService.class);
+        MockedStatic<ServerToClientPackets> packets = mockStatic(ServerToClientPackets.class)) {
+      policy.when(() -> ServerPolicyService.canUpdate(player)).thenReturn(allowed);
+      policy
+          .when(() -> ServerPolicyService.updateAllowDeleteRejectedItems(server, false))
+          .thenReturn(saved);
+
+      ClientToServerPackets.handleUpdateServerPolicy(
+          player, new ClientToServerPackets.UpdateServerPolicyPayload(false));
+
+      policy.verify(
+          () -> ServerPolicyService.updateAllowDeleteRejectedItems(server, false),
+          times(allowed ? 1 : 0));
+      packets.verify(
+          () -> ServerToClientPackets.sendAuthoritativeSyncToAll(server),
+          times(syncsEveryone ? 1 : 0));
+      packets.verify(
+          () -> ServerToClientPackets.sendAuthoritativeSync(player), times(syncsEveryone ? 0 : 1));
+    }
+    verify(player, times(reportsError ? 1 : 0)).sendMessage(any(Text.class));
   }
 
   private static LootLockPlayerData createDataWithNProfiles(int count) {

@@ -5,30 +5,44 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import com.grahambartley.lootlock.LootLock;
+import com.grahambartley.lootlock.config.LootLockConfig;
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.data.RuleEntry;
+import com.grahambartley.lootlock.server.ServerPlayerDataManager;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import java.util.List;
 import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerManager;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 class ServerToClientPacketsTest {
+
+  @AfterEach
+  void resetServerState() {
+    LootLock.PLAYER_DATA_MANAGER = null;
+    LootLock.SERVER_CONFIG = LootLockConfig.defaults();
+  }
 
   private static <T extends CustomPayload> T roundTrip(
       PacketCodec<PacketByteBuf, T> codec, T payload) {
@@ -155,23 +169,48 @@ class ServerToClientPacketsTest {
   }
 
   @Test
-  void syncToAllSyncsEveryConnectedPlayer() {
-    ServerPlayerEntity first = mock(ServerPlayerEntity.class);
-    ServerPlayerEntity second = mock(ServerPlayerEntity.class);
+  void syncToAllSendsEveryConnectedPlayerTheirOwnData() {
     MinecraftServer server = mock(MinecraftServer.class);
     PlayerManager playerManager = mock(PlayerManager.class);
+    ServerPlayerDataManager dataManager = mock(ServerPlayerDataManager.class);
+    ServerPlayerEntity first = connectedPlayer(server);
+    ServerPlayerEntity second = connectedPlayer(server);
+    LootLockPlayerData firstData = LootLockPlayerData.createDefault(UUID.randomUUID());
+    LootLockPlayerData secondData = LootLockPlayerData.createDefault(UUID.randomUUID());
     when(server.getPlayerManager()).thenReturn(playerManager);
     when(playerManager.getPlayerList()).thenReturn(List.of(first, second));
+    when(dataManager.get(first)).thenReturn(firstData);
+    when(dataManager.get(second)).thenReturn(secondData);
+    LootLock.PLAYER_DATA_MANAGER = dataManager;
+    LootLock.SERVER_CONFIG = new LootLockConfig(false);
 
-    try (MockedStatic<ServerToClientPackets> packets = mockStatic(ServerToClientPackets.class)) {
-      packets
-          .when(() -> ServerToClientPackets.sendAuthoritativeSyncToAll(server))
-          .thenCallRealMethod();
+    try (MockedStatic<ServerPlayNetworking> networking = mockStatic(ServerPlayNetworking.class)) {
+      networking
+          .when(
+              () ->
+                  ServerPlayNetworking.canSend(
+                      any(ServerPlayerEntity.class), eq(ServerToClientPackets.SyncPayload.ID)))
+          .thenReturn(true);
 
       ServerToClientPackets.sendAuthoritativeSyncToAll(server);
 
-      packets.verify(() -> ServerToClientPackets.sendAuthoritativeSync(first));
-      packets.verify(() -> ServerToClientPackets.sendAuthoritativeSync(second));
+      networking.verify(
+          () ->
+              ServerPlayNetworking.send(
+                  first, ServerToClientPackets.syncPayloadOf(firstData, true, false)));
+      networking.verify(
+          () ->
+              ServerPlayNetworking.send(
+                  second, ServerToClientPackets.syncPayloadOf(secondData, true, false)));
     }
+  }
+
+  private static ServerPlayerEntity connectedPlayer(MinecraftServer server) {
+    ServerPlayerEntity player = mock(ServerPlayerEntity.class);
+    ServerWorld world = mock(ServerWorld.class);
+    when(player.getServer()).thenReturn(server);
+    when(player.getServerWorld()).thenReturn(world);
+    when(world.getPlayers()).thenReturn(List.of(player));
+    return player;
   }
 }
