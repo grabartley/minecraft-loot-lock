@@ -27,14 +27,14 @@ concurrency:
 
 jobs:
   checks:
-    uses: grabartley/minecraft-shared/.github/workflows/mod-ci.yml@v0.53.2+1.21.1
+    uses: grabartley/minecraft-shared/.github/workflows/mod-ci.yml@v0.54.1+1.21.1
     secrets: inherit
     with:
       mod-id: loot-lock
 
   release:
     needs: checks
-    uses: grabartley/minecraft-shared/.github/workflows/mod-release.yml@v0.53.2+1.21.1
+    uses: grabartley/minecraft-shared/.github/workflows/mod-release.yml@v0.54.1+1.21.1
     secrets: inherit
     permissions:
       contents: write
