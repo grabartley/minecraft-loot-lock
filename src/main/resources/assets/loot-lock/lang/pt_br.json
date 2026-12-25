@@ -125,7 +125,7 @@
   "loot-lock.settings.toggle.confirm_delete.name": "Confirmar antes de excluir",
   "loot-lock.settings.toggle.confirm_delete.desc": "Pede confirmação antes de ativar o modo Excluir, para que o loot nunca seja destruído por acidente.",
   "loot-lock.settings.toggle.allow_delete.name": "Permitir modo excluir",
-  "loot-lock.settings.toggle.allow_delete.desc": "Definido para todos via /lootlock policy allowDeleteRejectedItems. Quando desligado, o modo Excluir é bloqueado e todos os perfis deixam os itens rejeitados no chão.",
+  "loot-lock.settings.toggle.allow_delete.desc": "Vale para todos neste mundo. Só operadores e o anfitrião do mundo podem alterar. Quando desligado, o modo Excluir é bloqueado e todos os perfis deixam os itens rejeitados no chão.",
   "loot-lock.settings.controls.toggle_enabled": "Alternar Loot Lock",
   "loot-lock.settings.controls.cycle_profile": "Alternar perfil de loot",
   "loot-lock.settings.controls.add_hovered": "Adicionar item do JEI/REI sob o cursor",

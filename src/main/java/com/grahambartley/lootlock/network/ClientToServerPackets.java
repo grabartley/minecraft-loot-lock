@@ -7,6 +7,7 @@ import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.data.RuleEntry;
 import com.grahambartley.lootlock.server.ServerPolicyService;
+import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,8 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
 public final class ClientToServerPackets {
@@ -222,18 +225,20 @@ public final class ClientToServerPackets {
         player, applyUpdateGlobalEnable(LootLock.PLAYER_DATA_MANAGER.get(player), payload));
   }
 
-  private static void handleUpdateServerPolicy(
+  static void handleUpdateServerPolicy(
       ServerPlayerEntity player, UpdateServerPolicyPayload payload) {
-    if (!isOperator(player)) {
+    if (!ServerPolicyService.canUpdate(player)) {
       ServerToClientPackets.sendAuthoritativeSync(player);
       return;
     }
-    ServerPolicyService.updateAllowDeleteRejectedItems(
-        player.getServer(), payload.allowDeleteRejectedItems());
-    for (ServerPlayerEntity connectedPlayer :
-        player.getServer().getPlayerManager().getPlayerList()) {
-      ServerToClientPackets.sendAuthoritativeSync(connectedPlayer);
+    if (!ServerPolicyService.updateAllowDeleteRejectedItems(
+        player.getServer(), payload.allowDeleteRejectedItems())) {
+      player.sendMessage(
+          Text.translatable(LootLockLang.COMMAND_POLICY_ERROR_PERSIST).formatted(Formatting.RED));
+      ServerToClientPackets.sendAuthoritativeSync(player);
+      return;
     }
+    ServerToClientPackets.sendAuthoritativeSyncToAll(player.getServer());
   }
 
   private static void applyAndSync(ServerPlayerEntity player, MutationResult result) {
@@ -248,10 +253,6 @@ public final class ClientToServerPackets {
       LootLock.PLAYER_DATA_MANAGER.markDirty(player);
     }
     ServerToClientPackets.sendAuthoritativeSync(player);
-  }
-
-  static boolean isOperator(ServerPlayerEntity player) {
-    return player != null && player.hasPermissionLevel(2);
   }
 
   private static boolean isStale(LootLockPlayerData data, long baseRevision) {

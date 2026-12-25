@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 
@@ -41,6 +42,12 @@ public final class ServerToClientPackets {
     LootLockPlayerData data = LootLock.PLAYER_DATA_MANAGER.get(player);
     ServerPlayNetworking.send(
         player, syncPayloadOf(data, true, LootLock.SERVER_CONFIG.allowDeleteRejectedItems()));
+  }
+
+  public static void sendAuthoritativeSyncToAll(MinecraftServer server) {
+    for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+      sendAuthoritativeSync(player);
+    }
   }
 
   public static SyncPayload syncPayloadOf(LootLockPlayerData data) {

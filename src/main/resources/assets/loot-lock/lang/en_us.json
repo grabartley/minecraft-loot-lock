@@ -125,7 +125,7 @@
   "loot-lock.settings.toggle.confirm_delete.name": "Confirm before deleting",
   "loot-lock.settings.toggle.confirm_delete.desc": "Require a confirmation before turning on Delete mode, so loot is never destroyed by accident.",
   "loot-lock.settings.toggle.allow_delete.name": "Allow delete mode",
-  "loot-lock.settings.toggle.allow_delete.desc": "Set for everyone with /lootlock policy allowDeleteRejectedItems. When off, Delete is blocked and every profile leaves rejected items on the ground.",
+  "loot-lock.settings.toggle.allow_delete.desc": "Applies to everyone in this world. Only operators and the world's host can change it. When off, Delete is blocked and every profile leaves rejected items on the ground.",
   "loot-lock.settings.controls.toggle_enabled": "Toggle Loot Lock",
   "loot-lock.settings.controls.cycle_profile": "Cycle Loot Profile",
   "loot-lock.settings.controls.add_hovered": "Add Hovered JEI/REI Item",

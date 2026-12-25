@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.grahambartley.lootlock.LootLock;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -57,6 +58,7 @@ public final class LootLockConfig {
       Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
       return true;
     } catch (IOException ex) {
+      LootLock.LOGGER.error("Failed to save the server policy to {}.", path, ex);
       return false;
     }
   }

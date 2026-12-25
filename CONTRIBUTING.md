@@ -38,10 +38,10 @@ Loot Lock supports dedicated server operation. `src/main` must stay server-safe.
 
 ## Settings And Player Files
 
-- Server policy lives in `<world>/lootlock/server-policy.json`. It holds one field, `allowDeleteRejectedItems`, which defaults to `true`. A missing file, invalid JSON, or a value that is not `true` or `false` gives the default. The file is only written when an operator changes the policy, which replaces a bad one. This differs from the shared standards, which write the defaults, log a bad file and keep it.
+- Server policy lives in `<world>/lootlock/server-policy.json`. It holds one field, `allowDeleteRejectedItems`, which defaults to `true`. A missing file, invalid JSON, or a value that is not `true` or `false` gives the default. The file is only written when an operator or the world's host changes the policy, which replaces a bad one. This differs from the shared standards, which write the defaults, log a bad file and keep it.
 - Player data lives in `<world>/lootlock/players/<uuid>.json`. A file that cannot be read is moved aside as `<uuid>.broken.<timestamp>.json`, and the player starts from defaults. If the move fails, that is logged and the next save overwrites the file. See [ADR 0002](docs/adr/0002-per-player-json-store.md).
 - A `LevelStorage` mixin opens a `WorldSession` before the server exists. It loads the policy and creates the player store and pickup guard, and writes nothing until the first player data save. `SERVER_STARTED` opens a session only if that world has none, and `SERVER_STOPPED` closes it.
-- `/lootlock policy`, `/lootlock player <target> ...` and the policy packet need permission level 2. Players manage their own profiles without it.
+- `/lootlock policy` and `/lootlock player <target> ...` need permission level 2. The policy packet needs it too, except from the host of a singleplayer or LAN world, who can always change the policy from Settings. See [ADR 0005](docs/adr/0005-the-world-host-can-change-the-server-policy.md). Players manage their own profiles without it.
 - Everything that affects filtering has a `/lootlock` command. Profile rename and colour are panel-only, since neither changes what gets picked up.
 - Players without the mod are fully supported. Filtering runs on the server, and an operator can manage their profiles through `/lootlock player <target>`.
 
