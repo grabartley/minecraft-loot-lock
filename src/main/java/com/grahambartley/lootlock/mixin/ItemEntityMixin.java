@@ -26,14 +26,12 @@ public abstract class ItemEntityMixin {
 
     if (decision == PickupDecision.ALLOW) return;
 
-    long currentTick = serverPlayer.getWorld().getTime();
-
     if (decision == PickupDecision.REJECT_DELETE) {
       itemEntity.discard();
     }
 
-    LootLock.PICKUP_GUARD.tryNotify(
-        serverPlayer, stack, decision == PickupDecision.REJECT_DELETE, currentTick);
+    LootLock.PICKUP_GUARD.notifyBlocked(
+        serverPlayer, itemEntity, decision == PickupDecision.REJECT_DELETE);
     ci.cancel();
   }
 }
