@@ -64,6 +64,7 @@ public abstract class InventoryScreenMixin implements LootLockPanelHolder {
     lootlock$panel.attach(self, panelX, panelY, accessor::lootlock$invokeAddDrawableChild);
     lootlock$panel.setTab(LootLockInventoryPanel.getStickyActiveTab());
     lootlock$panel.setOpen(LootLockInventoryPanel.getStickyOpenState());
+    accessor.lootlock$invokeAddDrawable(lootlock$panel::paintForeground);
 
     InventoryOnboardingController.maybeShow(LootLockClient.getClientSettingsManager());
   }
@@ -108,14 +109,6 @@ public abstract class InventoryScreenMixin implements LootLockPanelHolder {
             && !self.getScreenHandler().getCursorStack().isEmpty()
             && lootlock$panel.containsPoint(mouseX, mouseY);
     lootlock$panel.setDropArmed(armed);
-  }
-
-  @Inject(method = "render", at = @At("TAIL"))
-  private void lootlock$renderForeground(
-      DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo info) {
-    if (lootlock$panel != null) {
-      lootlock$panel.paintForeground(context, mouseX, mouseY, delta);
-    }
   }
 
   @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
