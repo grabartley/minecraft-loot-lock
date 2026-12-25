@@ -47,8 +47,11 @@ public final class LootLockScreen extends Screen {
 
   @Override
   public boolean mouseClicked(double mouseX, double mouseY, int button) {
-    if (panel != null && panel.handleDropdownMouseClick(mouseX, mouseY, button)) {
-      return true;
+    if (panel != null) {
+      panel.releaseTextFocusOnClickOutside(this, mouseX, mouseY, button);
+      if (panel.handleDropdownMouseClick(mouseX, mouseY, button)) {
+        return true;
+      }
     }
     return super.mouseClicked(mouseX, mouseY, button);
   }

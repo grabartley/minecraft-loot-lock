@@ -23,10 +23,23 @@ import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 public final class RulesTabView {
   public boolean isSearchFieldFocused() {
     return searchField != null && searchField.isFocused();
+  }
+
+  void blurSearchOnClickOutside(Screen host, double mouseX, double mouseY, int button) {
+    if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT
+        || !isSearchFieldFocused()
+        || searchField.isMouseOver(mouseX, mouseY)) {
+      return;
+    }
+    if (host.getFocused() == searchField) {
+      host.setFocused(null);
+    }
+    searchField.setFocused(false);
   }
 
   static final int BULK_BAR_HEIGHT = 12;
