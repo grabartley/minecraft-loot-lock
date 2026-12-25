@@ -18,11 +18,6 @@ public final class ProfileShareController {
 
   private ProfileShareController() {}
 
-  public enum DeleteConfirmation {
-    REQUIRED,
-    NOT_REQUIRED
-  }
-
   public enum ImportStatus {
     IMPORTED,
     NEEDS_DELETE_CONFIRMATION,

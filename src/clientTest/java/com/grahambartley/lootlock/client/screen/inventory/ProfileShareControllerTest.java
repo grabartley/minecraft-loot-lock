@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.grahambartley.lootlock.client.screen.inventory.ProfileShareController.DeleteConfirmation;
 import com.grahambartley.lootlock.client.screen.inventory.ProfileShareController.ImportStatus;
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;

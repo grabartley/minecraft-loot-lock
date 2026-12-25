@@ -8,17 +8,12 @@ import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
-import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
 
-public final class ActiveProfileActions {
+final class ActiveProfileActions {
   private ActiveProfileActions() {}
 
   static Optional<LootLockProfile> activeProfile() {
@@ -70,29 +65,11 @@ public final class ActiveProfileActions {
       return;
     }
     if (action == RejectedItemAction.DELETE && shouldConfirmEnableDelete()) {
-      openDeleteConfirmScreen(
+      DeleteConfirmation.prompt(
           () -> mutate(draft -> draft.setRejectedItemAction(RejectedItemAction.DELETE)));
       return;
     }
     mutate(draft -> draft.setRejectedItemAction(action));
-  }
-
-  public static void openDeleteConfirmScreen(Runnable onConfirmed) {
-    MinecraftClient client = MinecraftClient.getInstance();
-    Screen current = client == null ? null : client.currentScreen;
-    if (client == null || current == null) {
-      return;
-    }
-    client.setScreen(
-        new ConfirmScreen(
-            confirmed -> {
-              client.setScreen(current);
-              if (confirmed) {
-                onConfirmed.run();
-              }
-            },
-            Text.translatable(LootLockLang.CONFIRM_ENABLE_DELETE_TITLE),
-            Text.translatable(LootLockLang.CONFIRM_ENABLE_DELETE_BODY)));
   }
 
   private static boolean shouldConfirmEnableDelete() {
@@ -100,14 +77,8 @@ public final class ActiveProfileActions {
     if (active.isEmpty() || active.get().getRejectedItemAction() == RejectedItemAction.DELETE) {
       return false;
     }
-    return isDeleteConfirmationEnabled();
-  }
-
-  public static boolean isDeleteConfirmationEnabled() {
-    return LootLockClient.getClientSettingsManager() != null
-        && LootLockClient.getClientSettingsManager()
-            .getSettingsCopy()
-            .isConfirmBeforeEnablingDelete();
+    return DeleteConfirmation.fromSettings(LootLockClient.getClientSettingsManager())
+        == DeleteConfirmation.REQUIRED;
   }
 
   private static void mutate(Consumer<ClientDraftProfile> mutator) {

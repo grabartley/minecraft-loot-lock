@@ -256,6 +256,21 @@ class ProfileCommandHandlersTest {
   }
 
   @Test
+  void profileImportReportsFullProfileListBeforeAskingToConfirmDelete() {
+    fillProfiles(PacketLimits.MAX_PROFILES);
+    LootLockProfile shared = sharedProfile("Farming");
+    shared.setRejectedItemAction(RejectedItemAction.DELETE);
+
+    int result =
+        ProfileCommandHandlers.handleProfileImport(
+            source, state(true), ProfileShareCodec.encode(shared));
+
+    assertEquals(0, result);
+    assertEquals(LootLockLang.COMMAND_ERROR_PROFILE_MAX_SELF, sentErrorKey());
+    assertEquals(PacketLimits.MAX_PROFILES, data.getProfiles().size());
+  }
+
+  @Test
   void profileImportRejectsMalformedCode() {
     int result = ProfileCommandHandlers.handleProfileImport(source, state(true), "not-a-code");
 

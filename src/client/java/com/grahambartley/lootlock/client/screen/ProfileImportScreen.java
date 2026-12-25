@@ -2,11 +2,10 @@ package com.grahambartley.lootlock.client.screen;
 
 import com.grahambartley.lootlock.client.LootLockClient;
 import com.grahambartley.lootlock.client.network.ClientMutationSync;
-import com.grahambartley.lootlock.client.screen.inventory.ActiveProfileActions;
+import com.grahambartley.lootlock.client.screen.inventory.DeleteConfirmation;
 import com.grahambartley.lootlock.client.screen.inventory.LootLockInventoryPanel;
 import com.grahambartley.lootlock.client.screen.inventory.LootLockToast;
 import com.grahambartley.lootlock.client.screen.inventory.ProfileShareController;
-import com.grahambartley.lootlock.client.screen.inventory.ProfileShareController.DeleteConfirmation;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.network.PacketLimits;
 import com.grahambartley.lootlock.text.LootLockLang;
@@ -134,10 +133,7 @@ public final class ProfileImportScreen extends Screen {
   }
 
   private void attemptImport() {
-    attemptImport(
-        ActiveProfileActions.isDeleteConfirmationEnabled()
-            ? DeleteConfirmation.REQUIRED
-            : DeleteConfirmation.NOT_REQUIRED);
+    attemptImport(DeleteConfirmation.fromSettings(LootLockClient.getClientSettingsManager()));
   }
 
   private void attemptImport(DeleteConfirmation deleteConfirmation) {
@@ -161,8 +157,7 @@ public final class ProfileImportScreen extends Screen {
       }
       case NEEDS_DELETE_CONFIRMATION -> {
         inlineError = null;
-        ActiveProfileActions.openDeleteConfirmScreen(
-            () -> attemptImport(DeleteConfirmation.NOT_REQUIRED));
+        DeleteConfirmation.prompt(() -> attemptImport(DeleteConfirmation.NOT_REQUIRED));
       }
       case FAILED -> {
         inlineError = outcome.errorText().copy().formatted(Formatting.RED);

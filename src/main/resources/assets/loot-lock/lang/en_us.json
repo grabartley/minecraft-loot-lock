@@ -141,7 +141,7 @@
   "loot-lock.command.help.line.profile_delete": "- /lootlock profile delete <name|\"name with spaces\">",
   "loot-lock.command.help.line.profile_activate": "- /lootlock profile activate <name|\"name with spaces\">",
   "loot-lock.command.help.line.profile_export": "- /lootlock profile export <name|\"name with spaces\">",
-  "loot-lock.command.help.line.profile_import": "- /lootlock profile import <code>",
+  "loot-lock.command.help.line.profile_import": "- /lootlock profile import <code> [confirm]",
   "loot-lock.command.help.line.mode": "- /lootlock mode denylist|allowlist",
   "loot-lock.command.help.line.action_leave": "- /lootlock action leave",
   "loot-lock.command.help.line.action_delete": "- /lootlock action delete confirm",
