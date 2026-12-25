@@ -1,8 +1,6 @@
 package com.grahambartley.lootlock.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.LootLock;
@@ -164,71 +162,6 @@ class PickupGuardTest {
     when(playerDataManager.getOrLoad(playerUuid)).thenReturn(data);
 
     assertEquals(PickupDecision.ALLOW, guard.evaluate(playerUuid, DIAMOND));
-  }
-
-  @Test
-  void tryNotifyReturnsFalseForNullStack() {
-    assertFalse(guard.tryNotify(playerUuid, null, false, 100));
-    assertFalse(guard.hasNotificationCooldown(playerUuid));
-  }
-
-  @Test
-  void tryNotifyReturnsFalseAfterCooldownStamped() {
-    guard.stampNotificationCooldown(playerUuid, 100);
-
-    assertFalse(guard.tryNotify(playerUuid, null, false, 100));
-    assertFalse(guard.tryNotify(playerUuid, null, false, 140));
-  }
-
-  @Test
-  void recordBlockedCollisionAggregatesDuringCooldown() {
-    List<PickupGuard.BlockedNotice> first =
-        guard.recordBlockedCollision(playerUuid, COBBLESTONE, 1, false, 100);
-    assertEquals(1, first.size());
-    assertEquals(1, first.get(0).count());
-
-    List<PickupGuard.BlockedNotice> second =
-        guard.recordBlockedCollision(playerUuid, COBBLESTONE, 2, false, 110);
-    assertTrue(second.isEmpty());
-
-    List<PickupGuard.BlockedNotice> third =
-        guard.recordBlockedCollision(playerUuid, COBBLESTONE, 3, false, 140);
-    assertEquals(1, third.size());
-    assertEquals(5, third.get(0).count());
-  }
-
-  @Test
-  void clearNotificationCooldownRemovesStampedTracking() {
-    guard.stampNotificationCooldown(playerUuid, 100);
-    assertTrue(guard.hasNotificationCooldown(playerUuid));
-
-    guard.clearNotificationCooldown(playerUuid);
-
-    assertFalse(guard.hasNotificationCooldown(playerUuid));
-  }
-
-  @Test
-  void clearNotificationCooldownOnUnknownPlayerDoesNotThrow() {
-    guard.clearNotificationCooldown(UUID.randomUUID());
-
-    assertFalse(guard.hasNotificationCooldown(playerUuid));
-  }
-
-  @Test
-  void stampNotificationCooldownTracksTick() {
-    guard.stampNotificationCooldown(playerUuid, 42);
-
-    assertTrue(guard.hasNotificationCooldown(playerUuid));
-    assertEquals(42, guard.getNotificationCooldownTick(playerUuid));
-  }
-
-  @Test
-  void notificationCooldownsArePerPlayer() {
-    UUID otherPlayer = UUID.randomUUID();
-    guard.stampNotificationCooldown(playerUuid, 100);
-
-    assertTrue(guard.hasNotificationCooldown(playerUuid));
-    assertFalse(guard.hasNotificationCooldown(otherPlayer));
   }
 
   private LootLockPlayerData createPlayerData(

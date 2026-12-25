@@ -42,14 +42,20 @@ class ServerLifecycleHooksTest {
   void tickRunsOnceOnWhicheverWorldIsOpen() {
     ServerPlayerDataManager firstWorld = mock(ServerPlayerDataManager.class);
     ServerPlayerDataManager secondWorld = mock(ServerPlayerDataManager.class);
+    PickupGuard firstGuard = mock(PickupGuard.class);
+    PickupGuard secondGuard = mock(PickupGuard.class);
 
     LootLock.PLAYER_DATA_MANAGER = firstWorld;
+    LootLock.PICKUP_GUARD = firstGuard;
     ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(server);
     LootLock.PLAYER_DATA_MANAGER = secondWorld;
+    LootLock.PICKUP_GUARD = secondGuard;
     ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(server);
 
     verify(firstWorld, times(1)).tick(server);
     verify(secondWorld, times(1)).tick(server);
+    verify(firstGuard, times(1)).tick(server);
+    verify(secondGuard, times(1)).tick(server);
   }
 
   @Test

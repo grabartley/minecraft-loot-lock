@@ -65,5 +65,9 @@ public final class ServerLifecycleHooks {
     if (playerDataManager != null) {
       playerDataManager.tick(server);
     }
+    PickupGuard pickupGuard = LootLock.PICKUP_GUARD;
+    if (pickupGuard != null) {
+      pickupGuard.tick(server);
+    }
   }
 }
