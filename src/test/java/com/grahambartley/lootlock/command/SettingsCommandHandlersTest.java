@@ -18,6 +18,7 @@ import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.server.ServerPlayerDataManager;
 import com.grahambartley.lootlock.text.LootLockLang;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +111,26 @@ class SettingsCommandHandlersTest {
 
     assertEquals(1, result);
     assertEquals(withHeader(expectedHeader), feedbackKeys());
+  }
+
+  @Test
+  void statusReadsInEnglishWithoutTheMod() {
+    List<String> lines =
+        LootLockTestLanguage.readWithoutTheMod(
+            () -> {
+              SettingsCommandHandlers.handleStatus(source, state(false));
+              return feedbackTexts();
+            });
+
+    assertEquals(
+        List.of(
+            "Loot Lock status for Alex:",
+            "- Active profile: " + profile.getName(),
+            "- Enabled: true",
+            "- Mode: Denylist",
+            "- Action: Leave",
+            "- Rule count: 0"),
+        lines);
   }
 
   static Stream<Arguments> enableFeedback() {

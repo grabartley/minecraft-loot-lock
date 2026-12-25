@@ -1,7 +1,15 @@
 package com.grahambartley.lootlock.text;
 
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Language;
+
 public final class LootLockLang {
   private LootLockLang() {}
+
+  public static MutableText serverText(String key, Object... args) {
+    return Text.translatableWithFallback(key, Language.getInstance().get(key), args);
+  }
 
   public static final String KEY_CATEGORY = "key.categories.loot-lock";
   public static final String KEY_TOGGLE_ENABLED = "key.loot-lock.toggle_enabled";

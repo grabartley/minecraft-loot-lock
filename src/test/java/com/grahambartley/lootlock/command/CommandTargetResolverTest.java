@@ -15,8 +15,10 @@ import com.grahambartley.lootlock.LootLock;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.server.ServerPlayerDataManager;
 import com.grahambartley.lootlock.text.LootLockLang;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.Bootstrap;
@@ -124,8 +126,15 @@ class CommandTargetResolverTest {
 
   @Test
   void resolveTargetReportsUnknownPlayer() {
-    assertNull(CommandTargetResolver.resolveTarget(source, "Nobody"));
+    List<String> withoutTheMod =
+        LootLockTestLanguage.readWithoutTheMod(
+            () -> {
+              assertNull(CommandTargetResolver.resolveTarget(source, "Nobody"));
+              return List.of(sentError());
+            });
+
     assertEquals(LootLockLang.COMMAND_ERROR_UNKNOWN_PLAYER, sentErrorKey());
+    assertEquals(List.of("Unknown player: Nobody"), withoutTheMod);
   }
 
   @Test
@@ -200,8 +209,12 @@ class CommandTargetResolverTest {
   }
 
   private String sentErrorKey() {
+    return ((TranslatableTextContent) sentError().getContent()).getKey();
+  }
+
+  private Text sentError() {
     ArgumentCaptor<Text> error = ArgumentCaptor.forClass(Text.class);
     verify(source).sendError(error.capture());
-    return ((TranslatableTextContent) error.getValue().getContent()).getKey();
+    return error.getValue();
   }
 }

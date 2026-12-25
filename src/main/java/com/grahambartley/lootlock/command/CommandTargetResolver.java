@@ -14,7 +14,6 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
 final class CommandTargetResolver {
   private CommandTargetResolver() {}
@@ -24,7 +23,7 @@ final class CommandTargetResolver {
     try {
       player = source.getPlayerOrThrow();
     } catch (CommandSyntaxException ex) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_PLAYER_ONLY));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PLAYER_ONLY));
       return null;
     }
     return buildState(source, player.getUuid(), player.getGameProfile().getName(), player, true);
@@ -48,14 +47,14 @@ final class CommandTargetResolver {
       boolean isSelfTargeted) {
     ServerPlayerDataManager dataManager = LootLock.PLAYER_DATA_MANAGER;
     if (dataManager == null) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_NOT_READY));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_NOT_READY));
       return null;
     }
 
     LootLockPlayerData data = dataManager.getOrLoad(uuid);
     LootLockProfile profile = data.getActiveProfile().orElse(null);
     if (profile == null) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_NO_ACTIVE_PROFILE));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_NO_ACTIVE_PROFILE));
       return null;
     }
 
@@ -66,7 +65,7 @@ final class CommandTargetResolver {
   static TargetContext resolveTarget(ServerCommandSource source, String input) {
     MinecraftServer server = source.getServer();
     if (server == null) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_SERVER_NOT_READY));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_SERVER_NOT_READY));
       return null;
     }
 
@@ -92,7 +91,7 @@ final class CommandTargetResolver {
       return new TargetContext(uuid, displayName, onlineByUuid);
     }
 
-    source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_UNKNOWN_PLAYER, input));
+    source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_UNKNOWN_PLAYER, input));
     return null;
   }
 

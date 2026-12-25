@@ -19,7 +19,8 @@ final class SettingsCommandHandlers {
     boolean current = LootLock.SERVER_CONFIG.allowDeleteRejectedItems();
     context
         .getSource()
-        .sendFeedback(() -> Text.translatable(LootLockLang.COMMAND_POLICY_STATUS, current), false);
+        .sendFeedback(
+            () -> LootLockLang.serverText(LootLockLang.COMMAND_POLICY_STATUS, current), false);
     return 1;
   }
 
@@ -29,7 +30,9 @@ final class SettingsCommandHandlers {
         ServerPolicyService.updateAllowDeleteRejectedItems(
             context.getSource().getServer(), allowDeleteRejectedItems);
     if (!updated) {
-      context.getSource().sendError(Text.translatable(LootLockLang.COMMAND_POLICY_ERROR_PERSIST));
+      context
+          .getSource()
+          .sendError(LootLockLang.serverText(LootLockLang.COMMAND_POLICY_ERROR_PERSIST));
       return 0;
     }
     ServerToClientPackets.sendAuthoritativeSyncToAll(context.getSource().getServer());
@@ -37,7 +40,7 @@ final class SettingsCommandHandlers {
         .getSource()
         .sendFeedback(
             () ->
-                Text.translatable(
+                LootLockLang.serverText(
                     LootLockLang.COMMAND_POLICY_FEEDBACK_SET, allowDeleteRejectedItems),
             true);
     return 1;
@@ -54,11 +57,11 @@ final class SettingsCommandHandlers {
     Text message;
     if (state.isSelfTargeted()) {
       message =
-          Text.translatable(
+          LootLockLang.serverText(
               enabled ? LootLockLang.COMMAND_ENABLE_SELF : LootLockLang.COMMAND_DISABLE_SELF);
     } else {
       message =
-          Text.translatable(
+          LootLockLang.serverText(
               enabled ? LootLockLang.COMMAND_ENABLE_TARGET : LootLockLang.COMMAND_DISABLE_TARGET,
               state.displayName());
     }
@@ -75,8 +78,8 @@ final class SettingsCommandHandlers {
     String profileName = state.profile().getName();
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_MODE_SELF, modeLabel, profileName)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_MODE_SELF, modeLabel, profileName)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_MODE_TARGET, modeLabel, state.displayName(), profileName);
     source.sendFeedback(() -> message, false);
     sendStatus(source, state);
@@ -90,7 +93,7 @@ final class SettingsCommandHandlers {
         CommandProfileEdits.normalizeRejectedItemAction(
             action, LootLock.SERVER_CONFIG.allowDeleteRejectedItems());
     if (action == RejectedItemAction.DELETE && normalizedAction != RejectedItemAction.DELETE) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_DELETE_POLICY_BLOCKED));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_DELETE_POLICY_BLOCKED));
       return 0;
     }
 
@@ -100,13 +103,13 @@ final class SettingsCommandHandlers {
     String profileName = state.profile().getName();
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_ACTION_SELF, actionLabel, profileName)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_ACTION_SELF, actionLabel, profileName)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_ACTION_TARGET, actionLabel, state.displayName(), profileName);
     source.sendFeedback(() -> message, false);
     if (normalizedAction == RejectedItemAction.DELETE) {
       source.sendFeedback(
-          () -> Text.translatable(LootLockLang.COMMAND_ACTION_DELETE_WARNING), false);
+          () -> LootLockLang.serverText(LootLockLang.COMMAND_ACTION_DELETE_WARNING), false);
     }
     sendStatus(source, state);
     state.syncIfOnline();
@@ -116,34 +119,36 @@ final class SettingsCommandHandlers {
   static void sendStatus(ServerCommandSource source, CommandStateContext state) {
     Text header =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_STATUS_HEADER_SELF)
-            : Text.translatable(LootLockLang.COMMAND_STATUS_HEADER_TARGET, state.displayName());
+            ? LootLockLang.serverText(LootLockLang.COMMAND_STATUS_HEADER_SELF)
+            : LootLockLang.serverText(
+                LootLockLang.COMMAND_STATUS_HEADER_TARGET, state.displayName());
     LootLockProfile profile = state.profile();
     source.sendFeedback(() -> header, false);
     String profileName = profile.getName();
     source.sendFeedback(
-        () -> Text.translatable(LootLockLang.COMMAND_STATUS_LINE_ACTIVE, profileName), false);
+        () -> LootLockLang.serverText(LootLockLang.COMMAND_STATUS_LINE_ACTIVE, profileName), false);
     boolean enabled = profile.isEnabled();
     source.sendFeedback(
-        () -> Text.translatable(LootLockLang.COMMAND_STATUS_LINE_ENABLED, enabled), false);
+        () -> LootLockLang.serverText(LootLockLang.COMMAND_STATUS_LINE_ENABLED, enabled), false);
     Text modeLabel = modeLabel(profile.getMode());
     source.sendFeedback(
-        () -> Text.translatable(LootLockLang.COMMAND_STATUS_LINE_MODE, modeLabel), false);
+        () -> LootLockLang.serverText(LootLockLang.COMMAND_STATUS_LINE_MODE, modeLabel), false);
     Text actionLabel = actionLabel(profile.getRejectedItemAction());
     source.sendFeedback(
-        () -> Text.translatable(LootLockLang.COMMAND_STATUS_LINE_ACTION, actionLabel), false);
+        () -> LootLockLang.serverText(LootLockLang.COMMAND_STATUS_LINE_ACTION, actionLabel), false);
     int ruleCount = profile.getRules().size();
     source.sendFeedback(
-        () -> Text.translatable(LootLockLang.COMMAND_STATUS_LINE_RULE_COUNT, ruleCount), false);
+        () -> LootLockLang.serverText(LootLockLang.COMMAND_STATUS_LINE_RULE_COUNT, ruleCount),
+        false);
   }
 
   static MutableText modeLabel(FilterMode mode) {
-    return Text.translatable(
+    return LootLockLang.serverText(
         mode == FilterMode.ALLOWLIST ? LootLockLang.MODE_ALLOWLIST : LootLockLang.MODE_DENYLIST);
   }
 
   static MutableText actionLabel(RejectedItemAction action) {
-    return Text.translatable(
+    return LootLockLang.serverText(
         action == RejectedItemAction.DELETE
             ? LootLockLang.ACTION_DELETE
             : LootLockLang.ACTION_LEAVE);

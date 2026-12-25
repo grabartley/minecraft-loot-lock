@@ -23,8 +23,8 @@ final class ProfileCommandHandlers {
   static int handleProfileList(ServerCommandSource source, CommandStateContext state) {
     Text header =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_PROFILE_LIST_HEADER_SELF)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_PROFILE_LIST_HEADER_SELF)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_PROFILE_LIST_HEADER_TARGET, state.displayName());
     source.sendFeedback(() -> header, false);
     for (LootLockProfile profile : state.data().getProfiles()) {
@@ -36,7 +36,7 @@ final class ProfileCommandHandlers {
               ? LootLockLang.COMMAND_PROFILE_LIST_ROW_ACTIVE
               : LootLockLang.COMMAND_PROFILE_LIST_ROW_INACTIVE;
       String name = profile.getName();
-      source.sendFeedback(() -> Text.translatable(rowKey, name), false);
+      source.sendFeedback(() -> LootLockLang.serverText(rowKey, name), false);
     }
     return 1;
   }
@@ -45,16 +45,16 @@ final class ProfileCommandHandlers {
       ServerCommandSource source, CommandStateContext state, String requestedName) {
     String profileName = CommandProfileEdits.normalizeProfileName(requestedName);
     if (profileName == null) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_NAME_LENGTH));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_NAME_LENGTH));
       return 0;
     }
 
     if (!CommandProfileEdits.canCreateProfile(state.data())) {
       Text error =
           state.isSelfTargeted()
-              ? Text.translatable(
+              ? LootLockLang.serverText(
                   LootLockLang.COMMAND_ERROR_PROFILE_MAX_SELF, PacketLimits.MAX_PROFILES)
-              : Text.translatable(
+              : LootLockLang.serverText(
                   LootLockLang.COMMAND_ERROR_PROFILE_MAX_TARGET,
                   state.displayName(),
                   PacketLimits.MAX_PROFILES);
@@ -63,7 +63,7 @@ final class ProfileCommandHandlers {
     }
 
     if (CommandProfileEdits.findProfileByName(state.data(), profileName).isPresent()) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_DUPLICATE));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_DUPLICATE));
       return 0;
     }
 
@@ -72,8 +72,8 @@ final class ProfileCommandHandlers {
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_PROFILE_CREATE_SELF, profileName)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_PROFILE_CREATE_SELF, profileName)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_PROFILE_CREATE_TARGET, profileName, state.displayName());
     source.sendFeedback(() -> message, false);
     state.syncIfOnline();
@@ -86,7 +86,7 @@ final class ProfileCommandHandlers {
         CommandProfileEdits.findProfileByName(state.data(), requestedName);
     if (found.isEmpty()) {
       source.sendError(
-          Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_NOT_FOUND, requestedName));
+          LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_NOT_FOUND, requestedName));
       return 0;
     }
 
@@ -98,8 +98,9 @@ final class ProfileCommandHandlers {
 
     Text header =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_PROFILE_EXPORT_HEADER_SELF, profileNameValue)
-            : Text.translatable(
+            ? LootLockLang.serverText(
+                LootLockLang.COMMAND_PROFILE_EXPORT_HEADER_SELF, profileNameValue)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_PROFILE_EXPORT_HEADER_TARGET,
                 profileNameValue,
                 state.displayName());
@@ -112,14 +113,14 @@ final class ProfileCommandHandlers {
             .withHoverEvent(
                 new HoverEvent(
                     HoverEvent.Action.SHOW_TEXT,
-                    Text.translatable(LootLockLang.COMMAND_PROFILE_EXPORT_HOVER)));
+                    LootLockLang.serverText(LootLockLang.COMMAND_PROFILE_EXPORT_HOVER)));
     source.sendFeedback(() -> Text.literal(code).setStyle(codeStyle), false);
 
     String summaryKey =
         ruleCount == 1
             ? LootLockLang.COMMAND_PROFILE_EXPORT_SUMMARY_ONE
             : LootLockLang.COMMAND_PROFILE_EXPORT_SUMMARY_MANY;
-    source.sendFeedback(() -> Text.translatable(summaryKey, ruleCount, codeLength), false);
+    source.sendFeedback(() -> LootLockLang.serverText(summaryKey, ruleCount, codeLength), false);
     return 1;
   }
 
@@ -130,7 +131,7 @@ final class ProfileCommandHandlers {
     String code = confirmed ? input.substring(0, input.length() - CONFIRM_SUFFIX.length()) : input;
     ProfileShareCodec.DecodeResult result = ProfileShareCodec.decode(code);
     if (result instanceof ProfileShareCodec.DecodeResult.Err err) {
-      source.sendError(Text.translatable(shareCodeErrorKey(err.reason())));
+      source.sendError(LootLockLang.serverText(shareCodeErrorKey(err.reason())));
       return 0;
     }
     ProfileShareCodec.DecodeResult.Ok ok = (ProfileShareCodec.DecodeResult.Ok) result;
@@ -139,9 +140,9 @@ final class ProfileCommandHandlers {
     if (!CommandProfileEdits.canCreateProfile(state.data())) {
       Text error =
           state.isSelfTargeted()
-              ? Text.translatable(
+              ? LootLockLang.serverText(
                   LootLockLang.COMMAND_ERROR_PROFILE_MAX_SELF, PacketLimits.MAX_PROFILES)
-              : Text.translatable(
+              : LootLockLang.serverText(
                   LootLockLang.COMMAND_ERROR_PROFILE_MAX_TARGET,
                   state.displayName(),
                   PacketLimits.MAX_PROFILES);
@@ -151,7 +152,7 @@ final class ProfileCommandHandlers {
 
     if (decoded.getRejectedItemAction() == RejectedItemAction.DELETE && !confirmed) {
       source.sendFeedback(
-          () -> Text.translatable(LootLockLang.COMMAND_PROFILE_IMPORT_DELETE_CONFIRM), false);
+          () -> LootLockLang.serverText(LootLockLang.COMMAND_PROFILE_IMPORT_DELETE_CONFIRM), false);
       return 0;
     }
 
@@ -164,7 +165,7 @@ final class ProfileCommandHandlers {
             : requestedName;
     String normalizedName = CommandProfileEdits.normalizeProfileName(finalName);
     if (normalizedName == null) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_NAME_LENGTH));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_NAME_LENGTH));
       return 0;
     }
 
@@ -183,7 +184,7 @@ final class ProfileCommandHandlers {
     int ruleCount = created.getRules().size();
     if (renamed) {
       Text feedback =
-          Text.translatable(
+          LootLockLang.serverText(
               LootLockLang.COMMAND_PROFILE_IMPORT_FEEDBACK_RENAMED,
               normalizedName,
               ruleCount,
@@ -192,9 +193,9 @@ final class ProfileCommandHandlers {
     } else {
       Text feedback =
           state.isSelfTargeted()
-              ? Text.translatable(
+              ? LootLockLang.serverText(
                   LootLockLang.COMMAND_PROFILE_IMPORT_FEEDBACK_SELF, normalizedName, ruleCount)
-              : Text.translatable(
+              : LootLockLang.serverText(
                   LootLockLang.COMMAND_PROFILE_IMPORT_FEEDBACK_TARGET,
                   normalizedName,
                   ruleCount,
@@ -221,8 +222,8 @@ final class ProfileCommandHandlers {
     if (state.data().getProfiles().size() <= 1) {
       Text error =
           state.isSelfTargeted()
-              ? Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_LAST_SELF)
-              : Text.translatable(
+              ? LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_LAST_SELF)
+              : LootLockLang.serverText(
                   LootLockLang.COMMAND_ERROR_PROFILE_LAST_TARGET, state.displayName());
       source.sendError(error);
       return 0;
@@ -232,7 +233,7 @@ final class ProfileCommandHandlers {
         CommandProfileEdits.findProfileByName(state.data(), requestedName);
     if (found.isEmpty()) {
       source.sendError(
-          Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_NOT_FOUND, requestedName));
+          LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_NOT_FOUND, requestedName));
       return 0;
     }
 
@@ -242,8 +243,8 @@ final class ProfileCommandHandlers {
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_PROFILE_DELETE_SELF, targetName)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_PROFILE_DELETE_SELF, targetName)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_PROFILE_DELETE_TARGET, targetName, state.displayName());
     source.sendFeedback(() -> message, false);
     state.syncIfOnline();
@@ -256,7 +257,7 @@ final class ProfileCommandHandlers {
         CommandProfileEdits.findProfileByName(state.data(), requestedName);
     if (found.isEmpty()) {
       source.sendError(
-          Text.translatable(LootLockLang.COMMAND_ERROR_PROFILE_NOT_FOUND, requestedName));
+          LootLockLang.serverText(LootLockLang.COMMAND_ERROR_PROFILE_NOT_FOUND, requestedName));
       return 0;
     }
 
@@ -266,8 +267,8 @@ final class ProfileCommandHandlers {
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_PROFILE_ACTIVATE_SELF, targetName)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_PROFILE_ACTIVATE_SELF, targetName)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_PROFILE_ACTIVATE_TARGET, targetName, state.displayName());
     source.sendFeedback(() -> message, false);
     SettingsCommandHandlers.sendStatus(source, state.withProfile(target));

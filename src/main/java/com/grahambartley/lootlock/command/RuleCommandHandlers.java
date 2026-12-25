@@ -13,22 +13,23 @@ final class RuleCommandHandlers {
 
   static int handleRuleAdd(
       ServerCommandSource source, CommandStateContext state, Identifier itemId) {
+    String token = itemId.toString();
     if (!Registries.ITEM.containsId(itemId)) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_UNKNOWN_ITEM, itemId));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_UNKNOWN_ITEM, token));
       return 0;
     }
 
-    String token = itemId.toString();
     if (!CommandProfileEdits.addRuleToProfile(state.profile(), token)) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_RULE_EXISTS, token));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_RULE_EXISTS, token));
       return 0;
     }
 
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_RULE_ADD_SELF, token)
-            : Text.translatable(LootLockLang.COMMAND_RULE_ADD_TARGET, token, state.displayName());
+            ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_ADD_SELF, token)
+            : LootLockLang.serverText(
+                LootLockLang.COMMAND_RULE_ADD_TARGET, token, state.displayName());
     source.sendFeedback(() -> message, false);
     state.syncIfOnline();
     return 1;
@@ -38,15 +39,15 @@ final class RuleCommandHandlers {
       ServerCommandSource source, CommandStateContext state, Identifier itemId) {
     String token = itemId.toString();
     if (!CommandProfileEdits.removeRuleFromProfile(state.profile(), token)) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND, token));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND, token));
       return 0;
     }
 
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_RULE_REMOVE_SELF, token)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_REMOVE_SELF, token)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_RULE_REMOVE_TARGET, token, state.displayName());
     source.sendFeedback(() -> message, false);
     state.syncIfOnline();
@@ -57,18 +58,20 @@ final class RuleCommandHandlers {
       ServerCommandSource source, CommandStateContext state, Identifier tagId) {
     String token = RuleEntry.TAG_PREFIX + tagId;
     if (!CommandProfileEdits.addRuleToProfile(state.profile(), token)) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_RULE_EXISTS, token));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_RULE_EXISTS, token));
       return 0;
     }
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_RULE_ADD_SELF, token)
-            : Text.translatable(LootLockLang.COMMAND_RULE_ADD_TARGET, token, state.displayName());
+            ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_ADD_SELF, token)
+            : LootLockLang.serverText(
+                LootLockLang.COMMAND_RULE_ADD_TARGET, token, state.displayName());
     source.sendFeedback(() -> message, false);
     if (!tagExists(tagId)) {
       source.sendFeedback(
-          () -> Text.translatable(LootLockLang.COMMAND_RULE_TAG_UNKNOWN_WARNING, token), false);
+          () -> LootLockLang.serverText(LootLockLang.COMMAND_RULE_TAG_UNKNOWN_WARNING, token),
+          false);
     }
     state.syncIfOnline();
     return 1;
@@ -78,14 +81,14 @@ final class RuleCommandHandlers {
       ServerCommandSource source, CommandStateContext state, Identifier tagId) {
     String token = RuleEntry.TAG_PREFIX + tagId;
     if (!CommandProfileEdits.removeRuleFromProfile(state.profile(), token)) {
-      source.sendError(Text.translatable(LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND, token));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND, token));
       return 0;
     }
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_RULE_REMOVE_SELF, token)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_REMOVE_SELF, token)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_RULE_REMOVE_TARGET, token, state.displayName());
     source.sendFeedback(() -> message, false);
     state.syncIfOnline();
@@ -105,8 +108,9 @@ final class RuleCommandHandlers {
     if (state.profile().getRules().isEmpty()) {
       Text message =
           state.isSelfTargeted()
-              ? Text.translatable(LootLockLang.COMMAND_RULE_LIST_EMPTY_SELF)
-              : Text.translatable(LootLockLang.COMMAND_RULE_LIST_EMPTY_TARGET, state.displayName());
+              ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_LIST_EMPTY_SELF)
+              : LootLockLang.serverText(
+                  LootLockLang.COMMAND_RULE_LIST_EMPTY_TARGET, state.displayName());
       source.sendFeedback(() -> message, false);
       return 1;
     }
@@ -114,8 +118,8 @@ final class RuleCommandHandlers {
     String profileName = state.profile().getName();
     Text header =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_RULE_LIST_HEADER_SELF, profileName)
-            : Text.translatable(
+            ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_LIST_HEADER_SELF, profileName)
+            : LootLockLang.serverText(
                 LootLockLang.COMMAND_RULE_LIST_HEADER_TARGET, state.displayName(), profileName);
     source.sendFeedback(() -> header, false);
     int invalidRules = 0;
@@ -126,12 +130,13 @@ final class RuleCommandHandlers {
       }
       String ruleId = rule.itemId();
       source.sendFeedback(
-          () -> Text.translatable(LootLockLang.COMMAND_RULE_LIST_ROW, ruleId), false);
+          () -> LootLockLang.serverText(LootLockLang.COMMAND_RULE_LIST_ROW, ruleId), false);
     }
     if (invalidRules > 0) {
       int invalidRuleCount = invalidRules;
       source.sendFeedback(
-          () -> Text.translatable(LootLockLang.COMMAND_RULE_LIST_INVALID, invalidRuleCount), false);
+          () -> LootLockLang.serverText(LootLockLang.COMMAND_RULE_LIST_INVALID, invalidRuleCount),
+          false);
     }
     return 1;
   }
@@ -141,8 +146,8 @@ final class RuleCommandHandlers {
     state.markDirty(source);
     Text message =
         state.isSelfTargeted()
-            ? Text.translatable(LootLockLang.COMMAND_RULE_CLEAR_SELF)
-            : Text.translatable(LootLockLang.COMMAND_RULE_CLEAR_TARGET, state.displayName());
+            ? LootLockLang.serverText(LootLockLang.COMMAND_RULE_CLEAR_SELF)
+            : LootLockLang.serverText(LootLockLang.COMMAND_RULE_CLEAR_TARGET, state.displayName());
     source.sendFeedback(() -> message, false);
     state.syncIfOnline();
     return 1;

@@ -14,7 +14,6 @@ import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 public final class LootLockCommand {
@@ -463,7 +462,7 @@ public final class LootLockCommand {
   }
 
   private static void sendKey(ServerCommandSource source, String key) {
-    source.sendFeedback(() -> Text.translatable(key), false);
+    source.sendFeedback(() -> LootLockLang.serverText(key), false);
   }
 
   private static int deleteConfirmHelp(CommandContext<ServerCommandSource> context) {

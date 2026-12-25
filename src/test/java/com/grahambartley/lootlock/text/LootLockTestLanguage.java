@@ -1,14 +1,20 @@
 package com.grahambartley.lootlock.text;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.StringVisitable;
 import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.text.TextCodecs;
 import net.minecraft.util.Language;
 
 public final class LootLockTestLanguage {
@@ -20,41 +26,78 @@ public final class LootLockTestLanguage {
     if (installed) {
       return;
     }
-    Map<String, String> entries = loadEnUs();
-    Language.setInstance(new MapLanguage(entries));
+    Language.setInstance(new MapLanguage(loadEnUs()));
     installed = true;
   }
 
+  public static List<String> readWithoutTheMod(Supplier<List<Text>> server) {
+    return readOnClient(Language.getInstance(), server);
+  }
+
+  static List<String> readInPortuguese(Supplier<List<Text>> server) {
+    return readOnClient(new MapLanguage(load("pt_br")), server);
+  }
+
+  private static List<String> readOnClient(Language client, Supplier<List<Text>> server) {
+    Language original = Language.getInstance();
+    try {
+      Language.setInstance(new MapLanguage(loadEnUs(), original));
+      List<JsonElement> sent =
+          server.get().stream()
+              .map(text -> TextCodecs.CODEC.encodeStart(JsonOps.INSTANCE, text).getOrThrow())
+              .toList();
+      Language.setInstance(client);
+      return sent.stream()
+          .map(json -> TextCodecs.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().getString())
+          .toList();
+    } finally {
+      Language.setInstance(original);
+    }
+  }
+
   static Map<String, String> loadEnUs() {
-    Path path = Path.of("src/main/resources/assets/loot-lock/lang/en_us.json");
+    return load("en_us");
+  }
+
+  private static Map<String, String> load(String language) {
+    Path path = Path.of("src/main/resources/assets/loot-lock/lang/" + language + ".json");
     try {
       String json = Files.readString(path);
       JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
       Map<String, String> entries = new LinkedHashMap<>();
-      for (Map.Entry<String, com.google.gson.JsonElement> entry : obj.entrySet()) {
+      for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
         entries.put(entry.getKey(), entry.getValue().getAsString());
       }
       return entries;
     } catch (Exception ex) {
-      throw new RuntimeException("Failed to load en_us.json from " + path.toAbsolutePath(), ex);
+      throw new RuntimeException("Failed to load " + path.toAbsolutePath(), ex);
     }
   }
 
   private static final class MapLanguage extends Language {
     private final Map<String, String> entries;
+    private final Language vanilla;
 
     MapLanguage(Map<String, String> entries) {
+      this(entries, null);
+    }
+
+    MapLanguage(Map<String, String> entries, Language vanilla) {
       this.entries = entries;
+      this.vanilla = vanilla;
     }
 
     @Override
     public String get(String key, String fallback) {
+      if (vanilla != null && !entries.containsKey(key)) {
+        return vanilla.get(key, fallback);
+      }
       return entries.getOrDefault(key, fallback);
     }
 
     @Override
     public boolean hasTranslation(String key) {
-      return entries.containsKey(key);
+      return entries.containsKey(key) || (vanilla != null && vanilla.hasTranslation(key));
     }
 
     @Override

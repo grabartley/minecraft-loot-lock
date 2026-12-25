@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.LootLock;
 import com.grahambartley.lootlock.text.LootLockLang;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -105,17 +106,19 @@ class LootLockCommandTest {
 
   @ParameterizedTest(name = "\"{0}\" prints {1}")
   @CsvSource({
-    "lootlock action delete, loot-lock.command.delete_confirm.hint",
-    "lootlock rule clear,    loot-lock.command.rule_clear.hint",
+    "lootlock action delete, Delete mode permanently removes rejected dropped items. Add 'confirm' to proceed.",
+    "lootlock rule clear,    Add 'confirm' to clear all rules.",
   })
-  void confirmationGatedCommandsPrintTheirHint(String command, String expectedKey)
+  void confirmationGatedCommandsPrintTheirHint(String command, String expectedWithoutTheMod)
       throws CommandSyntaxException {
     ServerCommandSource source = source(true, 0);
 
     int result = dispatcher().execute(command, source);
 
     assertEquals(1, result);
-    assertEquals(List.of(expectedKey), feedbackKeys(source));
+    assertEquals(
+        List.of(expectedWithoutTheMod),
+        LootLockTestLanguage.readWithoutTheMod(() -> feedbackTexts(source)));
   }
 
   @Test
@@ -159,11 +162,15 @@ class LootLockCommandTest {
     return source;
   }
 
-  @SuppressWarnings("unchecked")
   private static List<String> feedbackKeys(ServerCommandSource source) {
+    return feedbackTexts(source).stream().map(LootLockCommandTest::translationKey).toList();
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<Text> feedbackTexts(ServerCommandSource source) {
     ArgumentCaptor<Supplier<Text>> captor = ArgumentCaptor.forClass(Supplier.class);
     verify(source, atLeast(0)).sendFeedback(captor.capture(), anyBoolean());
-    return captor.getAllValues().stream().map(supplier -> translationKey(supplier.get())).toList();
+    return captor.getAllValues().stream().map(Supplier::get).toList();
   }
 
   private static String translationKey(Text text) {
