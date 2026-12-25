@@ -18,6 +18,7 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
 public final class ClientToServerPackets {
@@ -232,13 +233,12 @@ public final class ClientToServerPackets {
     }
     if (!ServerPolicyService.updateAllowDeleteRejectedItems(
         player.getServer(), payload.allowDeleteRejectedItems())) {
-      player.sendMessage(Text.translatable(LootLockLang.COMMAND_POLICY_ERROR_PERSIST));
+      player.sendMessage(
+          Text.translatable(LootLockLang.COMMAND_POLICY_ERROR_PERSIST).formatted(Formatting.RED));
+      ServerToClientPackets.sendAuthoritativeSync(player);
       return;
     }
-    for (ServerPlayerEntity connectedPlayer :
-        player.getServer().getPlayerManager().getPlayerList()) {
-      ServerToClientPackets.sendAuthoritativeSync(connectedPlayer);
-    }
+    ServerToClientPackets.sendAuthoritativeSyncToAll(player.getServer());
   }
 
   private static void applyAndSync(ServerPlayerEntity player, MutationResult result) {

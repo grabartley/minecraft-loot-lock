@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
@@ -18,8 +21,12 @@ import java.util.UUID;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerManager;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class ServerToClientPacketsTest {
 
@@ -145,5 +152,26 @@ class ServerToClientPacketsTest {
     assertEquals(itemId, decoded.itemId());
     assertEquals(16, decoded.count());
     assertFalse(decoded.deleted());
+  }
+
+  @Test
+  void syncToAllSyncsEveryConnectedPlayer() {
+    ServerPlayerEntity first = mock(ServerPlayerEntity.class);
+    ServerPlayerEntity second = mock(ServerPlayerEntity.class);
+    MinecraftServer server = mock(MinecraftServer.class);
+    PlayerManager playerManager = mock(PlayerManager.class);
+    when(server.getPlayerManager()).thenReturn(playerManager);
+    when(playerManager.getPlayerList()).thenReturn(List.of(first, second));
+
+    try (MockedStatic<ServerToClientPackets> packets = mockStatic(ServerToClientPackets.class)) {
+      packets
+          .when(() -> ServerToClientPackets.sendAuthoritativeSyncToAll(server))
+          .thenCallRealMethod();
+
+      ServerToClientPackets.sendAuthoritativeSyncToAll(server);
+
+      packets.verify(() -> ServerToClientPackets.sendAuthoritativeSync(first));
+      packets.verify(() -> ServerToClientPackets.sendAuthoritativeSync(second));
+    }
   }
 }

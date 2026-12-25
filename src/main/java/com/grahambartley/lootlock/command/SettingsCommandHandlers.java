@@ -9,7 +9,6 @@ import com.grahambartley.lootlock.server.ServerPolicyService;
 import com.grahambartley.lootlock.text.LootLockLang;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 
@@ -33,10 +32,7 @@ final class SettingsCommandHandlers {
       context.getSource().sendError(Text.translatable(LootLockLang.COMMAND_POLICY_ERROR_PERSIST));
       return 0;
     }
-    for (ServerPlayerEntity player :
-        context.getSource().getServer().getPlayerManager().getPlayerList()) {
-      ServerToClientPackets.sendAuthoritativeSync(player);
-    }
+    ServerToClientPackets.sendAuthoritativeSyncToAll(context.getSource().getServer());
     context
         .getSource()
         .sendFeedback(
