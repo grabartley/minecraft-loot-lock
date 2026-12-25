@@ -15,7 +15,7 @@ Run this before opening or updating a PR:
 
 - `./gradlew check`
 
-This includes formatting checks, unit and client tests, coverage, and side-safety verification.
+This includes formatting checks, the no-comments rule, unit and client tests, coverage, side-safety verification, and checks that the built jar holds no gametests, no other mod and no unmapped Minecraft names.
 
 ## Side-Safety Rules
 
@@ -34,7 +34,7 @@ Loot Lock supports dedicated server operation. `src/main` must stay server-safe.
 - Client tests only: `./gradlew clientTest`
 - Coverage report (unit and client tests): `./gradlew test clientTest` writes `build/reports/jacoco/test/html/index.html`
 - Gametests: `./gradlew runGametest` (report at `build/gametest-results.xml`)
-- Dedicated server smoke boot, as CI runs it: `.github/scripts/server-smoke-boot.sh` (accepts the EULA, waits for `Done (`, sends `stop`, and fails unless the server exits cleanly and logs `Loot Lock initialized`)
+- Dedicated server: `./gradlew runServerSmoke` starts one in `build/server-smoke`, the same run CI boots, waits on and stops. The first run stops at the Minecraft EULA: set `eula=true` in `build/server-smoke/eula.txt` and run it again. Type `stop` to end it
 
 ## Settings And Player Files
 
@@ -47,8 +47,9 @@ Loot Lock supports dedicated server operation. `src/main` must stay server-safe.
 
 ## Gametests
 
-- They live in `src/main/java/com/grahambartley/lootlock/gametest`, named after the class they exercise with a `GameTest` suffix, and are registered under the `fabric-gametest` entrypoint in `fabric.mod.json`.
-- Structure templates live in `src/main/resources/data/loot-lock/gametest/structure`.
+- They live in `src/gametest`, a small mod of its own that only the gametest runs load, so players never download it.
+- Each class is named after the class it exercises with a `GameTest` suffix, and is listed under the `fabric-gametest` entrypoint in `src/gametest/resources/fabric.mod.json`.
+- Structure templates live in `src/gametest/resources/data/loot-lock/gametest/structure`.
 - A test for anything that moves or destroys items asserts where every item ended up: in the inventory, on the ground, or deliberately deleted.
 
 ## Translations
@@ -59,15 +60,23 @@ Every string a player sees has a key in `LootLockLang`. The lang files live in `
 
 JEI and REI are optional. Each integration is one class under `client/compat`, loaded through that mod's own entrypoint. Their shared logic lives in `RecipeViewerBridge`, which uses none of their types.
 
+## The Build
+
+Loot Lock builds with the Gradle plugin from [Minecraft Shared](https://github.com/grabartley/minecraft-shared/blob/main/docs/releasing.md#building-a-mod-with-the-plugin). The plugin sets the Minecraft, Fabric Loader, Fabric API and Loom versions, the formatting and style rules, the test setup and the store upload. `build.gradle` holds only what belongs to this mod.
+
+To move to another version of the plugin, change it in `settings.gradle` and in the workflow tags in `ci.yml` and `cicd.yml` together. The minimum Loader and Fabric API versions in `fabric.mod.json` follow the plugin, so update the ones in `README.md` too.
+
 ## CI And Releases
 
-Every pull request and push to `main` runs `.github/workflows/cicd.yml`: formatting, `check`, gametests, a smoke boot of a real dedicated server, and a snapshot jar. The job stops after 20 minutes and the gametests after 10.
+Every pull request and push to `main` runs `.github/workflows/ci.yml`. It calls the shared mod workflow: `check`, the gametests, a boot of a real dedicated server, and a snapshot jar, each as its own job. The `checks / ci` job passes only when all of them do.
 
-A release is a manual run of the same workflow with a bump (patch, minor or major) and a type (alpha, beta or stable). After the same checks it:
+A release is a manual run of `.github/workflows/cicd.yml` with a bump (patch, minor or major) and a type (alpha, beta or stable). After the same checks it:
 
 1. Bumps the version of the latest GitHub release.
 2. Builds the jar, tags `v<version>` and creates the GitHub release. Alpha and beta are marked as prereleases.
 3. Publishes the jar to Modrinth.
 4. Adds every issue closed by a pull request merged since the last release to a `v<version>` milestone and closes it. A failure here never fails the release.
 
-CI sets the version with `-Pversion`. The one in `gradle.properties` is a local fallback.
+Tick `dry_run` to build and check the upload without tagging, releasing or uploading anything.
+
+The release sets the version with `-Pversion`. The one in `gradle.properties` is for local builds.

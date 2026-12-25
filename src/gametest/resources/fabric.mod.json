@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "loot-lock_gametest",
+  "version": "${version}",
+  "name": "Loot Lock Gametests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.grahambartley.lootlock.gametest.ItemEntityMixinGameTest",
+      "com.grahambartley.lootlock.gametest.ServerLifecycleHooksGameTest"
+    ]
+  },
+  "depends": {
+    "loot-lock": "*"
+  }
+}

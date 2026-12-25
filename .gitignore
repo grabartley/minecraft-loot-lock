@@ -32,7 +32,6 @@ replay_pid*
 .idea/
 .vscode/
 .gradle/
-__pycache__/
 run/
 /build/
 AGENTS.md

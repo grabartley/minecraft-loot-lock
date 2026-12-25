@@ -5,7 +5,7 @@
 <p align="center">
 <a href="https://modrinth.com/mod/loot-lock"><img src="https://img.shields.io/modrinth/dt/8AB6MX34?logo=modrinth&label=Modrinth%20downloads&color=00AF5C" alt="Modrinth downloads"></a>
 <a href="https://github.com/grabartley/minecraft-loot-lock/stargazers"><img src="https://img.shields.io/github/stars/grabartley/minecraft-loot-lock?logo=github&label=Stars&color=4078c0" alt="GitHub stars"></a>
-<a href="https://github.com/grabartley/minecraft-loot-lock/actions/workflows/cicd.yml"><img src="https://github.com/grabartley/minecraft-loot-lock/actions/workflows/cicd.yml/badge.svg" alt="Build"></a>
+<a href="https://github.com/grabartley/minecraft-loot-lock/actions/workflows/ci.yml"><img src="https://github.com/grabartley/minecraft-loot-lock/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="License: MIT"></a>
 <a href="https://ko-fi.com/grahambartley"><img src="https://img.shields.io/badge/Ko--fi-Support_Loot_Lock-009078?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
 </p>
@@ -173,8 +173,8 @@ Profile data is server-authoritative and saved per player UUID alongside other w
 ## Compatibility
 
 - **Minecraft:** `1.21.1`
-- **Loader:** Fabric `0.16.5+`
-- **Fabric API:** `0.116.12+1.21.1` minimum
+- **Loader:** Fabric `0.20.1+`
+- **Fabric API:** `0.116.19+1.21.1` minimum
 - **Java:** `21+`
 - **Environments:** dedicated server and integrated server, with or without client mod installed
 
@@ -182,8 +182,8 @@ Profile data is server-authoritative and saved per player UUID alongside other w
 
 | Dependency | Version | Required | Purpose |
 | --- | --- | --- | --- |
-| Fabric Loader | `>=0.16.5` | Yes | Mod loader |
-| Fabric API | `>=0.116.12+1.21.1` | Yes | Fabric hooks and APIs |
+| Fabric Loader | `>=0.20.1` | Yes | Mod loader |
+| Fabric API | `>=0.116.19+1.21.1` | Yes | Fabric hooks and APIs |
 | Mod Menu | `>=11.0.4` | No | Opens Loot Lock client preferences from the mod list. Profiles, rules, and server policy are edited in-game by opening the Loot Lock panel from your inventory |
 | JEI | `19.x` | No | Add items to your active profile from the JEI item list with a keybind |
 | REI | `16.x` | No | Add items to your active profile from the REI item list, by drag and drop or with a keybind |
@@ -215,9 +215,9 @@ Every player-visible string is wired through Minecraft's translation pipeline. T
 
 ## Development
 
-Gradle and Fabric Loom, with Spotless formatting, JaCoCo coverage, Fabric GameTest, and CI/CD through GitHub Actions. The build targets Java 21.
+The build uses the Gradle plugin and GitHub Actions workflows from [Minecraft Shared](https://github.com/grabartley/minecraft-shared). It targets Java 21.
 
-- `./gradlew check` runs formatting, the side-safety check, the no-comments Checkstyle gate, unit tests, client tests, and coverage
+- `./gradlew check` runs formatting, the no-comments Checkstyle gate, unit tests, client tests, coverage, and the checks on side safety and the built jar
 - `./gradlew runClient` launches the dev client
 - `./gradlew runGametest` runs the in-game test suite on a headless server
 
