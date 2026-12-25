@@ -13,12 +13,12 @@ final class RuleCommandHandlers {
 
   static int handleRuleAdd(
       ServerCommandSource source, CommandStateContext state, Identifier itemId) {
-    String token = itemId.toString();
     if (!Registries.ITEM.containsId(itemId)) {
-      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_UNKNOWN_ITEM, token));
+      source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_UNKNOWN_ITEM, itemId));
       return 0;
     }
 
+    String token = itemId.toString();
     if (!CommandProfileEdits.addRuleToProfile(state.profile(), token)) {
       source.sendError(LootLockLang.serverText(LootLockLang.COMMAND_ERROR_RULE_EXISTS, token));
       return 0;

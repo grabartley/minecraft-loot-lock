@@ -32,7 +32,7 @@ Blocked pickups are reported back to the player. The first blocked item is repor
 
 A modified client cannot pick up what its owner's rules reject, and cannot pick up anything differently from what the server stored. Two players over the same drops each get their own outcome, which the gametests check.
 
-**Vanilla clients are filtered too.** Nothing about filtering needs the client mod, so an operator can manage a vanilla player's profiles with `/lootlock player <target>` and the rules apply on the next pickup. Every message the server sends, command replies included, is built with `LootLockLang.serverText`. It carries the server's own text for clients without the mod, and a client with the mod shows its own language.
+**Vanilla clients are filtered too.** Nothing about filtering needs the client mod, so an operator can manage a vanilla player's profiles with `/lootlock player <target>` and the rules apply on the next pickup. Every message that uses a Loot Lock translation key, command replies included, is built on the server with `LootLockLang.serverText`. It carries the server's own text for clients without the mod, and a client with the mod shows its own language. It also turns every argument that is not a `Text` into a string, because the chat packet sends a boolean as `1` or `0` and cannot send an `Identifier` at all.
 
 The operator's delete policy cannot be bypassed. Even a profile that was stored with delete mode before the policy changed, or that arrived through a path that does not check the policy, only ever leaves items on the ground while delete is forbidden.
 

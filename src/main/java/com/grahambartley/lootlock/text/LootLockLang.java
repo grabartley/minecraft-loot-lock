@@ -1,15 +1,12 @@
 package com.grahambartley.lootlock.text;
 
+import java.util.Arrays;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Language;
 
 public final class LootLockLang {
   private LootLockLang() {}
-
-  public static MutableText serverText(String key, Object... args) {
-    return Text.translatableWithFallback(key, Language.getInstance().get(key), args);
-  }
 
   public static final String KEY_CATEGORY = "key.categories.loot-lock";
   public static final String KEY_TOGGLE_ENABLED = "key.loot-lock.toggle_enabled";
@@ -336,4 +333,10 @@ public final class LootLockLang {
   public static final String RULES_TAG_TOOLTIP_ONE = "loot-lock.rules.tag_tooltip.one";
   public static final String RULES_TAG_TOOLTIP_MANY = "loot-lock.rules.tag_tooltip.many";
   public static final String RULES_TAG_TOOLTIP_UNKNOWN = "loot-lock.rules.tag_tooltip.unknown";
+
+  public static MutableText serverText(String key, Object... args) {
+    Object[] sendable =
+        Arrays.stream(args).map(arg -> arg instanceof Text ? arg : String.valueOf(arg)).toArray();
+    return Text.translatableWithFallback(key, Language.getInstance().get(key), sendable);
+  }
 }

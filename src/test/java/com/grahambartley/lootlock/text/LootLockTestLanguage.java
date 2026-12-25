@@ -3,13 +3,15 @@ package com.grahambartley.lootlock.text;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.StringVisitable;
 import net.minecraft.text.Style;
@@ -19,6 +21,8 @@ import net.minecraft.util.Language;
 
 public final class LootLockTestLanguage {
   private LootLockTestLanguage() {}
+
+  private static final Language VANILLA = Language.getInstance();
 
   private static volatile boolean installed = false;
 
@@ -31,7 +35,7 @@ public final class LootLockTestLanguage {
   }
 
   public static List<String> readWithoutTheMod(Supplier<List<Text>> server) {
-    return readOnClient(Language.getInstance(), server);
+    return readOnClient(VANILLA, server);
   }
 
   static List<String> readInPortuguese(Supplier<List<Text>> server) {
@@ -41,14 +45,13 @@ public final class LootLockTestLanguage {
   private static List<String> readOnClient(Language client, Supplier<List<Text>> server) {
     Language original = Language.getInstance();
     try {
-      Language.setInstance(new MapLanguage(loadEnUs(), original));
-      List<JsonElement> sent =
-          server.get().stream()
-              .map(text -> TextCodecs.CODEC.encodeStart(JsonOps.INSTANCE, text).getOrThrow())
-              .toList();
+      Language.setInstance(new MapLanguage(loadEnUs(), VANILLA));
+      RegistryByteBuf packet = new RegistryByteBuf(Unpooled.buffer(), DynamicRegistryManager.EMPTY);
+      List<Text> messages = server.get();
+      messages.forEach(text -> TextCodecs.UNLIMITED_REGISTRY_PACKET_CODEC.encode(packet, text));
       Language.setInstance(client);
-      return sent.stream()
-          .map(json -> TextCodecs.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().getString())
+      return messages.stream()
+          .map(ignored -> TextCodecs.UNLIMITED_REGISTRY_PACKET_CODEC.decode(packet).getString())
           .toList();
     } finally {
       Language.setInstance(original);

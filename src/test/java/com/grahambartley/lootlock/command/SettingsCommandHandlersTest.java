@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,7 +18,9 @@ import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
+import com.grahambartley.lootlock.network.ServerToClientPackets;
 import com.grahambartley.lootlock.server.ServerPlayerDataManager;
+import com.grahambartley.lootlock.server.ServerPolicyService;
 import com.grahambartley.lootlock.text.LootLockLang;
 import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import com.mojang.brigadier.context.CommandContext;
@@ -27,6 +31,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.Bootstrap;
 import net.minecraft.SharedConstants;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
@@ -36,9 +41,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 class SettingsCommandHandlersTest {
   private static final UUID TARGET_UUID = UUID.randomUUID();
@@ -207,10 +214,7 @@ class SettingsCommandHandlersTest {
 
     assertEquals(0, result);
     assertEquals(RejectedItemAction.LEAVE_ON_GROUND, profile.getRejectedItemAction());
-    ArgumentCaptor<Text> error = ArgumentCaptor.forClass(Text.class);
-    verify(source).sendError(error.capture());
-    assertEquals(
-        LootLockLang.COMMAND_ERROR_DELETE_POLICY_BLOCKED, translationKey(error.getValue()));
+    assertEquals(LootLockLang.COMMAND_ERROR_DELETE_POLICY_BLOCKED, translationKey(sentError()));
     verify(dataManager, never()).markDirty(any(UUID.class), anyLong());
   }
 
@@ -218,17 +222,58 @@ class SettingsCommandHandlersTest {
   @ValueSource(booleans = {true, false})
   void policyStatusReportsCurrentServerPolicy(boolean allowDelete) {
     LootLock.SERVER_CONFIG = new LootLockConfig(allowDelete);
-    @SuppressWarnings("unchecked")
+    List<String> withoutTheMod =
+        LootLockTestLanguage.readWithoutTheMod(
+            () -> {
+              assertEquals(1, SettingsCommandHandlers.policyStatus(commandContext()));
+              return feedbackTexts();
+            });
+
+    assertEquals(List.of("allowDeleteRejectedItems=" + allowDelete), withoutTheMod);
+  }
+
+  @ParameterizedTest(name = "allowDelete={0} saved={1} -> {2}")
+  @CsvSource({
+    "true,  true,  allowDeleteRejectedItems set to true",
+    "false, true,  allowDeleteRejectedItems set to false",
+    "true,  false, Failed to persist server policy update.",
+  })
+  void policyChangeReportsItsOutcome(boolean allowDelete, boolean saved, String expected) {
+    MinecraftServer server = mock(MinecraftServer.class);
+    when(source.getServer()).thenReturn(server);
+
+    try (MockedStatic<ServerPolicyService> policy = mockStatic(ServerPolicyService.class);
+        MockedStatic<ServerToClientPackets> packets = mockStatic(ServerToClientPackets.class)) {
+      policy
+          .when(() -> ServerPolicyService.updateAllowDeleteRejectedItems(server, allowDelete))
+          .thenReturn(saved);
+      List<String> withoutTheMod =
+          LootLockTestLanguage.readWithoutTheMod(
+              () -> {
+                int result =
+                    SettingsCommandHandlers.setAllowDeleteRejectedItems(
+                        commandContext(), allowDelete);
+                assertEquals(saved ? 1 : 0, result);
+                return saved ? feedbackTexts() : List.of(sentError());
+              });
+
+      assertEquals(List.of(expected), withoutTheMod);
+      packets.verify(
+          () -> ServerToClientPackets.sendAuthoritativeSyncToAll(server), times(saved ? 1 : 0));
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private CommandContext<ServerCommandSource> commandContext() {
     CommandContext<ServerCommandSource> context = mock(CommandContext.class);
     when(context.getSource()).thenReturn(source);
+    return context;
+  }
 
-    int result = SettingsCommandHandlers.policyStatus(context);
-
-    assertEquals(1, result);
-    Text feedback = feedbackTexts().get(0);
-    TranslatableTextContent content = (TranslatableTextContent) feedback.getContent();
-    assertEquals(LootLockLang.COMMAND_POLICY_STATUS, content.getKey());
-    assertEquals(allowDelete, content.getArgs()[0]);
+  private Text sentError() {
+    ArgumentCaptor<Text> error = ArgumentCaptor.forClass(Text.class);
+    verify(source).sendError(error.capture());
+    return error.getValue();
   }
 
   private static List<String> withHeader(String header) {
