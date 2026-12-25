@@ -26,7 +26,7 @@ Clients send intent, and the server resolves it. Every profile and enable edit f
 - requires permission level 2 for the server policy packet;
 - and answers every edit, accepted or rejected, with an authoritative sync of the player's data.
 
-Blocked pickups are reported back to the player. The first blocked item is reported at once. Anything else blocked in the next 40 ticks is added up per item and reported from the server tick when those 40 ticks end, so a notice is never more than about two seconds late. Each dropped stack counts once per 40 ticks, however long the player stands on it. A notice is sent as a packet the client mod renders as a toast, or as an action bar message for a client without the mod.
+Blocked pickups are reported back to the player. The first blocked item is reported at once. Anything else blocked in the next 40 ticks is added up per item and reported from the server tick when those 40 ticks end, so a notice is never more than about two seconds late. Each dropped stack counts once per 40 ticks, however long the player stands on it, and is reported again only if its outcome changes from left to deleted or back. A notice is sent as a packet the client mod renders as a toast. A client without the mod gets one action bar message per report, naming the first three items, with the English text sent along because that client has no translations for it.
 
 ## Consequences
 

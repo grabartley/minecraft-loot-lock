@@ -6,26 +6,30 @@ import com.grahambartley.lootlock.data.LootLockPlayerData;
 import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.network.ServerToClientPackets;
 import com.grahambartley.lootlock.text.LootLockLang;
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Language;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class PickupGuard {
   private static final Logger LOGGER = LoggerFactory.getLogger(PickupGuard.class);
   private static final long NOTIFICATION_COOLDOWN_TICKS = 40;
+  private static final int MAX_NAMED_ITEMS = 3;
+  private static final String VANILLA_AND_MORE = "container.shulkerBox.more";
 
   private final ServerPlayerDataManager playerDataManager;
   private final Map<UUID, NoticeWindow> noticeWindows = new HashMap<>();
@@ -62,7 +66,7 @@ public final class PickupGuard {
 
     boolean opensWindow = !noticeWindows.containsKey(playerUuid);
     NoticeWindow window = noticeWindows.computeIfAbsent(playerUuid, ignored -> new NoticeWindow());
-    window.count(itemEntity.getUuid(), key, stack.getCount());
+    window.add(itemEntity.getUuid(), new BlockedStack(key, stack.getCount()));
     if (opensWindow) {
       sendNotices(player, window.report(player.getServer().getTicks()));
     }
@@ -78,7 +82,7 @@ public final class PickupGuard {
         continue;
       }
       ServerPlayerEntity player = server.getPlayerManager().getPlayer(entry.getKey());
-      if (player == null || !window.hasUnreported()) {
+      if (player == null || !window.hasWaiting()) {
         windows.remove();
         continue;
       }
@@ -91,15 +95,12 @@ public final class PickupGuard {
   }
 
   private static void sendNotices(ServerPlayerEntity player, Map<NoticeKey, Integer> notices) {
+    List<NoticeKey> withoutToast = new ArrayList<>();
     notices.forEach(
         (key, count) -> {
           if (!ServerToClientPackets.sendBlockedNotice(
               player, key.itemId(), count, key.deleted())) {
-            Text verb =
-                Text.translatable(
-                    key.deleted() ? LootLockLang.BLOCKED_DELETED : LootLockLang.BLOCKED_BLOCKED);
-            Text itemName = Registries.ITEM.get(key.itemId()).getName();
-            player.sendMessage(Text.translatable(LootLockLang.BLOCKED_CHAT, verb, itemName), true);
+            withoutToast.add(key);
           }
           LOGGER.debug(
               "{} {}x{} for player {}",
@@ -108,38 +109,77 @@ public final class PickupGuard {
               key.itemId(),
               player.getUuid());
         });
+    if (!withoutToast.isEmpty()) {
+      player.sendMessage(actionBarMessage(withoutToast), true);
+    }
+  }
+
+  private static Text actionBarMessage(List<NoticeKey> notices) {
+    NoticeKey first = notices.getFirst();
+    MutableText message =
+        readableWithoutTheMod(LootLockLang.BLOCKED_CHAT, verb(first), itemName(first));
+    int named = Math.min(notices.size(), MAX_NAMED_ITEMS);
+    for (int i = 1; i < named; i++) {
+      NoticeKey notice = notices.get(i);
+      message.append(", ");
+      if (notice.deleted() != notices.get(i - 1).deleted()) {
+        message.append(verb(notice)).append(" ");
+      }
+      message.append(itemName(notice));
+    }
+    if (named < notices.size()) {
+      message.append(" ").append(Text.translatable(VANILLA_AND_MORE, notices.size() - named));
+    }
+    return message;
+  }
+
+  private static Text verb(NoticeKey notice) {
+    return readableWithoutTheMod(
+        notice.deleted() ? LootLockLang.BLOCKED_DELETED : LootLockLang.BLOCKED_BLOCKED);
+  }
+
+  private static Text itemName(NoticeKey notice) {
+    return Registries.ITEM.get(notice.itemId()).getName();
+  }
+
+  private static MutableText readableWithoutTheMod(String key, Object... args) {
+    return Text.translatableWithFallback(key, Language.getInstance().get(key), args);
   }
 
   private record NoticeKey(Identifier itemId, boolean deleted) {}
 
+  private record BlockedStack(NoticeKey key, int count) {}
+
   private static final class NoticeWindow {
-    private Set<UUID> reportedEntities = Set.of();
-    private Set<UUID> unreportedEntities = new HashSet<>();
-    private Map<NoticeKey, Integer> unreportedCounts = new LinkedHashMap<>();
+    private final Map<UUID, NoticeKey> reported = new HashMap<>();
+    private final Map<UUID, BlockedStack> waiting = new LinkedHashMap<>();
     private long openedTick;
 
-    void count(UUID entityUuid, NoticeKey key, int amount) {
-      if (reportedEntities.contains(entityUuid) || !unreportedEntities.add(entityUuid)) {
-        return;
+    void add(UUID entityUuid, BlockedStack stack) {
+      if (!stack.key().equals(reported.get(entityUuid))) {
+        waiting.put(entityUuid, stack);
       }
-      unreportedCounts.merge(key, amount, Integer::sum);
     }
 
     boolean hasEnded(long currentTick) {
       return currentTick - openedTick >= NOTIFICATION_COOLDOWN_TICKS;
     }
 
-    boolean hasUnreported() {
-      return !unreportedCounts.isEmpty();
+    boolean hasWaiting() {
+      return !waiting.isEmpty();
     }
 
     Map<NoticeKey, Integer> report(long currentTick) {
-      Map<NoticeKey, Integer> reported = unreportedCounts;
-      reportedEntities = unreportedEntities;
-      unreportedEntities = new HashSet<>();
-      unreportedCounts = new LinkedHashMap<>();
+      Map<NoticeKey, Integer> counts = new LinkedHashMap<>();
+      reported.clear();
+      waiting.forEach(
+          (entityUuid, stack) -> {
+            counts.merge(stack.key(), stack.count(), Integer::sum);
+            reported.put(entityUuid, stack.key());
+          });
+      waiting.clear();
       openedTick = currentTick;
-      return reported;
+      return counts;
     }
   }
 }

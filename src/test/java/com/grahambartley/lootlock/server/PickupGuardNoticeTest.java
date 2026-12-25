@@ -7,13 +7,14 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.network.ServerToClientPackets;
-import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.Bootstrap;
@@ -26,8 +27,11 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerManager;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.StringVisitable;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Language;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,12 +39,43 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 class PickupGuardNoticeTest {
   private static final int FIRST_TICK = 100;
   private static final int WINDOW_END = 140;
   private static final int MINUTES_LATER = 6000;
+
+  private static final Language CLIENT_LANGUAGE = Language.getInstance();
+  private static final Language SERVER_LANGUAGE =
+      new Language() {
+        private final Map<String, String> modWords =
+            Map.of(
+                "loot-lock.blocked.chat", "[LootLock] %s %s",
+                "loot-lock.blocked.blocked", "Blocked",
+                "loot-lock.blocked.deleted", "Deleted");
+
+        @Override
+        public String get(String key, String fallback) {
+          return modWords.getOrDefault(key, CLIENT_LANGUAGE.get(key, fallback));
+        }
+
+        @Override
+        public boolean hasTranslation(String key) {
+          return modWords.containsKey(key) || CLIENT_LANGUAGE.hasTranslation(key);
+        }
+
+        @Override
+        public boolean isRightToLeft() {
+          return false;
+        }
+
+        @Override
+        public OrderedText reorder(StringVisitable text) {
+          return CLIENT_LANGUAGE.reorder(text);
+        }
+      };
 
   private final MinecraftServer server = mock(MinecraftServer.class);
   private final PlayerManager playerManager = mock(PlayerManager.class);
@@ -82,7 +117,8 @@ class PickupGuardNoticeTest {
   }
 
   @AfterEach
-  void closePackets() {
+  void restore() {
+    Language.setInstance(CLIENT_LANGUAGE);
     packets.close();
   }
 
@@ -215,26 +251,80 @@ class PickupGuardNoticeTest {
     assertEquals(List.of(notice(FIRST_TICK, Items.DIRT, 1, false)), notices);
   }
 
-  static Stream<Arguments> chatVerbs() {
+  static Stream<Arguments> outcomesOfOneStack() {
     return Stream.of(
-        Arguments.of("left", false, LootLockLang.BLOCKED_BLOCKED),
-        Arguments.of("deleted", true, LootLockLang.BLOCKED_DELETED));
+        Arguments.of("left then deleted", false, true),
+        Arguments.of("deleted then left", true, false));
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("chatVerbs")
-  void aClientWithoutTheModReadsEachBlockedItemsOwnName(
-      String label, boolean deleted, String verbKey) {
+  @MethodSource("outcomesOfOneStack")
+  void aStackWhoseOutcomeChangesIsReportedAgain(String label, boolean before, boolean after) {
+    ItemEntity log = drop(Items.BIRCH_LOG, 3);
+    guard.notifyBlocked(player, log, before);
+    now = FIRST_TICK + 5;
+    guard.notifyBlocked(player, log, after);
+    runTicksUntil(MINUTES_LATER);
+
+    assertEquals(
+        List.of(
+            notice(FIRST_TICK, Items.BIRCH_LOG, 3, before),
+            notice(WINDOW_END, Items.BIRCH_LOG, 3, after)),
+        notices);
+  }
+
+  @Test
+  void aStackThatGrowsWhileWaitingIsReportedAtItsLatestSize() {
+    guard.notifyBlocked(player, drop(Items.DIRT, 1), false);
+    ItemEntity log = drop(Items.BIRCH_LOG, 3);
+    guard.notifyBlocked(player, log, false);
+    when(log.getStack()).thenReturn(new ItemStack(Items.BIRCH_LOG, 8));
+    guard.notifyBlocked(player, log, false);
+    runTicksUntil(WINDOW_END + 1);
+
+    assertEquals(notice(WINDOW_END, Items.BIRCH_LOG, 8, false), notices.getLast());
+  }
+
+  static Stream<Arguments> actionBarMessages() {
+    return Stream.of(
+        Arguments.of("one left", List.of(Items.DIRT), List.of(), "[LootLock] Blocked Dirt"),
+        Arguments.of("one deleted", List.of(), List.of(Items.DIRT), "[LootLock] Deleted Dirt"),
+        Arguments.of(
+            "three left",
+            List.of(Items.DIRT, Items.BIRCH_LOG, Items.DIAMOND),
+            List.of(),
+            "[LootLock] Blocked Dirt, Birch Log, Diamond"),
+        Arguments.of(
+            "left and deleted",
+            List.of(Items.DIRT),
+            List.of(Items.BIRCH_LOG, Items.DIAMOND),
+            "[LootLock] Blocked Dirt, Deleted Birch Log, Diamond"),
+        Arguments.of(
+            "more than fit",
+            List.of(Items.DIRT, Items.BIRCH_LOG, Items.DIAMOND, Items.STICK, Items.APPLE),
+            List.of(),
+            "[LootLock] Blocked Dirt, Birch Log, Diamond and 2 more..."));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("actionBarMessages")
+  void aClientWithoutTheModGetsOneReadableMessagePerReport(
+      String label, List<Item> left, List<Item> deleted, String expected) {
     packets
         .when(() -> ServerToClientPackets.sendBlockedNotice(any(), any(), anyInt(), anyBoolean()))
         .thenReturn(false);
-
-    guard.notifyBlocked(player, drop(Items.DIRT, 1), deleted);
-    guard.notifyBlocked(player, drop(Items.BIRCH_LOG, 1), deleted);
+    Language.setInstance(SERVER_LANGUAGE);
+    guard.notifyBlocked(player, drop(Items.COBBLESTONE, 1), false);
+    left.forEach(item -> guard.notifyBlocked(player, drop(item, 1), false));
+    deleted.forEach(item -> guard.notifyBlocked(player, drop(item, 1), true));
     runTicksUntil(WINDOW_END + 1);
 
-    verify(player).sendMessage(eq(chatNotice(verbKey, Items.DIRT)), eq(true));
-    verify(player).sendMessage(eq(chatNotice(verbKey, Items.BIRCH_LOG)), eq(true));
+    ArgumentCaptor<Text> messages = ArgumentCaptor.forClass(Text.class);
+    verify(player, times(2)).sendMessage(messages.capture(), eq(true));
+    Language.setInstance(CLIENT_LANGUAGE);
+    assertEquals(
+        List.of("[LootLock] Blocked Cobblestone", expected),
+        messages.getAllValues().stream().map(Text::getString).toList());
   }
 
   private void runTicksUntil(int tick) {
@@ -245,10 +335,6 @@ class PickupGuardNoticeTest {
 
   private Notice notice(int tick, Item item, int count, boolean deleted) {
     return new Notice(tick, player.getUuid(), item, count, deleted);
-  }
-
-  private static Text chatNotice(String verbKey, Item item) {
-    return Text.translatable(LootLockLang.BLOCKED_CHAT, Text.translatable(verbKey), item.getName());
   }
 
   private ServerPlayerEntity joinedPlayer() {
