@@ -45,7 +45,7 @@ public final class LootLockTestLanguage {
   private static List<String> readOnClient(Language client, Supplier<List<Text>> server) {
     Language original = Language.getInstance();
     try {
-      Language.setInstance(new MapLanguage(loadEnUs(), VANILLA));
+      Language.setInstance(new MapLanguage(loadEnUs()));
       RegistryByteBuf packet = new RegistryByteBuf(Unpooled.buffer(), DynamicRegistryManager.EMPTY);
       List<Text> messages = server.get();
       messages.forEach(text -> TextCodecs.UNLIMITED_REGISTRY_PACKET_CODEC.encode(packet, text));
@@ -79,28 +79,19 @@ public final class LootLockTestLanguage {
 
   private static final class MapLanguage extends Language {
     private final Map<String, String> entries;
-    private final Language vanilla;
 
     MapLanguage(Map<String, String> entries) {
-      this(entries, null);
-    }
-
-    MapLanguage(Map<String, String> entries, Language vanilla) {
       this.entries = entries;
-      this.vanilla = vanilla;
     }
 
     @Override
     public String get(String key, String fallback) {
-      if (vanilla != null && !entries.containsKey(key)) {
-        return vanilla.get(key, fallback);
-      }
-      return entries.getOrDefault(key, fallback);
+      return entries.containsKey(key) ? entries.get(key) : VANILLA.get(key, fallback);
     }
 
     @Override
     public boolean hasTranslation(String key) {
-      return entries.containsKey(key) || (vanilla != null && vanilla.hasTranslation(key));
+      return entries.containsKey(key) || VANILLA.hasTranslation(key);
     }
 
     @Override
