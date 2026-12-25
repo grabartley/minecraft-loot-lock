@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
@@ -248,7 +249,7 @@ class LootLockReiClientPluginTest {
     return Stream.of(
         Arguments.of(
             "item on panel", true, new Point(10, 10), true, DraggedAcceptorResult.ACCEPTED),
-        Arguments.of("add refused", true, new Point(10, 10), false, DraggedAcceptorResult.PASS),
+        Arguments.of("add not handled", true, new Point(10, 10), false, DraggedAcceptorResult.PASS),
         Arguments.of("outside panel", true, new Point(1, 1), true, DraggedAcceptorResult.PASS),
         Arguments.of("no position", true, null, true, DraggedAcceptorResult.PASS),
         Arguments.of("not an item", false, new Point(10, 10), true, DraggedAcceptorResult.PASS));
@@ -313,7 +314,9 @@ class LootLockReiClientPluginTest {
   @MethodSource("boundsCases")
   void acceptingBoundsHighlightPanelOnlyWhenDroppable(
       String label, boolean isItem, boolean canAdd, long expectedCount) {
-    bridge.when(RecipeViewerBridge::canAdd).thenReturn(canAdd);
+    bridge
+        .when(() -> RecipeViewerBridge.canAdd(argThat(stack -> !stack.isEmpty())))
+        .thenReturn(canAdd);
     bridge.when(() -> RecipeViewerBridge.panelArea(screen)).thenReturn(Optional.of(AREA));
 
     Stream<DraggableStackVisitor.BoundsProvider> bounds =

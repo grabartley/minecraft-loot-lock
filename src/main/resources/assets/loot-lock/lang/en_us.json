@@ -98,6 +98,7 @@
   "loot-lock.toast.disabled": "Disabled",
   "loot-lock.toast.added_to": "Added to %s",
   "loot-lock.toast.already_in": "Already in %s",
+  "loot-lock.toast.cannot_add": "This item can't be added",
   "loot-lock.toast.export_copied": "Share code copied to clipboard",
   "loot-lock.toast.import_success": "Imported profile '%s'",
   "loot-lock.toast.import_at_capacity": "Profile limit reached. Delete one first.",

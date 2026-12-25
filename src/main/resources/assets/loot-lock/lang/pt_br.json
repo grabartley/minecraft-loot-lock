@@ -98,6 +98,7 @@
   "loot-lock.toast.disabled": "Desativado",
   "loot-lock.toast.added_to": "Adicionado a %s",
   "loot-lock.toast.already_in": "Já está em %s",
+  "loot-lock.toast.cannot_add": "Este item não pode ser adicionado",
   "loot-lock.toast.export_copied": "Código copiado para a área de transferência",
   "loot-lock.toast.import_success": "Perfil '%s' importado",
   "loot-lock.toast.import_at_capacity": "Limite de perfis atingido. Apague um primeiro.",

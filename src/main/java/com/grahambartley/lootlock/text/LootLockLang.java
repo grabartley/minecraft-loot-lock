@@ -110,6 +110,7 @@ public final class LootLockLang {
   public static final String TOAST_DISABLED = "loot-lock.toast.disabled";
   public static final String TOAST_ADDED_TO = "loot-lock.toast.added_to";
   public static final String TOAST_ALREADY_IN = "loot-lock.toast.already_in";
+  public static final String TOAST_CANNOT_ADD = "loot-lock.toast.cannot_add";
 
   public static final String ONBOARDING_TITLE = "loot-lock.onboarding.title";
   public static final String ONBOARDING_BODY = "loot-lock.onboarding.body";

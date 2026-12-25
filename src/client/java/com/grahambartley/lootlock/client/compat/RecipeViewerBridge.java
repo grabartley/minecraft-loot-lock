@@ -1,6 +1,7 @@
 package com.grahambartley.lootlock.client.compat;
 
 import com.grahambartley.lootlock.client.LootLockClient;
+import com.grahambartley.lootlock.client.screen.UnobtainableItems;
 import com.grahambartley.lootlock.client.screen.inventory.DragToAddRouter;
 import com.grahambartley.lootlock.client.screen.inventory.LootLockInventoryPanel;
 import com.grahambartley.lootlock.client.screen.inventory.LootLockPanelHolder;
@@ -82,8 +83,10 @@ public final class RecipeViewerBridge {
     return hoveredStack().map(stack -> add(client, stack)).orElse(false);
   }
 
-  public static boolean canAdd() {
-    return addTarget().isPresent();
+  public static boolean canAdd(ItemStack stack) {
+    String itemId = DragToAddRouter.itemIdOf(stack);
+    return itemId != null
+        && addTarget().filter(profile -> !isRefused(stack, itemId, profile)).isPresent();
   }
 
   public static boolean add(MinecraftClient client, ItemStack stack) {
@@ -92,7 +95,11 @@ public final class RecipeViewerBridge {
     if (itemId == null || profile.isEmpty()) {
       return false;
     }
-    boolean alreadyListed = profile.get().getRules().contains(new RuleEntry(itemId));
+    if (isRefused(stack, itemId, profile.get())) {
+      LootLockToast.show(client, Text.translatable(LootLockLang.TOAST_CANNOT_ADD), stack.getName());
+      return true;
+    }
+    boolean alreadyListed = isListed(itemId, profile.get());
     if (!alreadyListed && !RuleMutations.addToActiveProfile(List.of(itemId))) {
       return false;
     }
@@ -110,6 +117,14 @@ public final class RecipeViewerBridge {
                     panel.getPanelY(),
                     LootLockInventoryPanel.WIDTH,
                     panel.getCurrentHeight()));
+  }
+
+  private static boolean isRefused(ItemStack stack, String itemId, LootLockProfile profile) {
+    return UnobtainableItems.isUnobtainable(stack.getItem()) && !isListed(itemId, profile);
+  }
+
+  private static boolean isListed(String itemId, LootLockProfile profile) {
+    return profile.getRules().contains(new RuleEntry(itemId));
   }
 
   private static Optional<LootLockProfile> addTarget() {

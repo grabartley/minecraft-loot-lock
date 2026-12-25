@@ -24,6 +24,7 @@ import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.data.RuleEntry;
 import com.grahambartley.lootlock.network.ServerToClientPackets;
+import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -38,8 +39,10 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.toast.ToastManager;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.text.Text;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,21 +77,33 @@ class RecipeViewerBridgeTest {
     LootLockClient.getState().clear();
   }
 
-  static Stream<Arguments> editability() {
+  static Stream<Arguments> addability() {
+    ItemStack dirt = new ItemStack(Items.DIRT);
+    ItemStack spawner = new ItemStack(Items.SPAWNER);
     return Stream.of(
-        Arguments.of("not synced", false, false, false),
-        Arguments.of("synced but read-only", true, false, false),
-        Arguments.of("synced and editable", true, true, true));
+        Arguments.of("not synced", dirt, List.of(), false, false, false),
+        Arguments.of("synced but read-only", dirt, List.of(), true, false, false),
+        Arguments.of("synced and editable", dirt, List.of(), true, true, true),
+        Arguments.of("null stack", null, List.of(), true, true, false),
+        Arguments.of("empty stack", ItemStack.EMPTY, List.of(), true, true, false),
+        Arguments.of("unobtainable item", spawner, List.of(), true, true, false),
+        Arguments.of(
+            "listed unobtainable item", spawner, List.of("minecraft:spawner"), true, true, true));
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("editability")
-  void canAddRequiresSyncedEditableActiveProfile(
-      String label, boolean synced, boolean canEdit, boolean expected) {
+  @MethodSource("addability")
+  void canAddRequiresEditableProfileAndAcceptedItem(
+      String label,
+      ItemStack stack,
+      List<String> rules,
+      boolean synced,
+      boolean canEdit,
+      boolean expected) {
     if (synced) {
-      syncActiveProfile(List.of(), canEdit);
+      syncActiveProfile(rules, canEdit);
     }
-    assertEquals(expected, RecipeViewerBridge.canAdd());
+    assertEquals(expected, RecipeViewerBridge.canAdd(stack));
   }
 
   static Stream<Arguments> rejectedAdds() {
@@ -139,6 +154,49 @@ class RecipeViewerBridgeTest {
     verify(panel).setTab(PanelTab.RULES);
     verify(panel).flashDropSuccess();
     verify(client, never()).getToastManager();
+  }
+
+  static Stream<Arguments> refusedItems() {
+    return Stream.of(Items.SPAWNER, Items.BEDROCK, Items.DRAGON_EGG)
+        .flatMap(item -> Stream.of(Arguments.of(item, false), Arguments.of(item, true)));
+  }
+
+  @ParameterizedTest(name = "{0} with panel open {1}")
+  @MethodSource("refusedItems")
+  void addRefusesUnobtainableItemsWithAToast(Item item, boolean panelOpen) {
+    syncActiveProfile(List.of("minecraft:stone"), true);
+    LootLockInventoryPanel panel = mock(LootLockInventoryPanel.class);
+    when(panel.isOpen()).thenReturn(panelOpen);
+    MinecraftClient client = clientShowing(holderScreen(panel));
+
+    try (MockedStatic<LootLockToast> toast = mockStatic(LootLockToast.class)) {
+      assertTrue(RecipeViewerBridge.add(client, new ItemStack(item)));
+
+      toast.verify(
+          () ->
+              LootLockToast.show(
+                  client, Text.translatable(LootLockLang.TOAST_CANNOT_ADD), item.getName()));
+    }
+    sync.verify(() -> ClientMutationSync.sendSaveRequest(any()), never());
+    verify(panel, never()).flashDropSuccess();
+  }
+
+  @Test
+  void addReportsListedUnobtainableItemAsAlreadyIn() {
+    syncActiveProfile(List.of("minecraft:spawner"), true);
+    MinecraftClient client = clientShowing(null);
+
+    try (MockedStatic<LootLockToast> toast = mockStatic(LootLockToast.class)) {
+      assertTrue(RecipeViewerBridge.add(client, new ItemStack(Items.SPAWNER)));
+
+      toast.verify(
+          () ->
+              LootLockToast.show(
+                  client,
+                  Text.translatable(LootLockLang.TOAST_ALREADY_IN, "Default"),
+                  Items.SPAWNER.getName()));
+    }
+    sync.verify(() -> ClientMutationSync.sendSaveRequest(any()), never());
   }
 
   static Stream<Arguments> toastCases() {
