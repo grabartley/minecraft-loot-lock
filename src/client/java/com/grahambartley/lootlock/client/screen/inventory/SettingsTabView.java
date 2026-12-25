@@ -1,5 +1,6 @@
 package com.grahambartley.lootlock.client.screen.inventory;
 
+import com.grahambartley.lootlock.LootLockConstants;
 import com.grahambartley.lootlock.client.LootLockClient;
 import com.grahambartley.lootlock.client.compat.RecipeViewerBridge;
 import com.grahambartley.lootlock.client.config.ClientSettings;
@@ -34,8 +35,6 @@ public final class SettingsTabView {
   private static final int TOGGLE_ROW_TOP_PADDING = 4;
   private static final int TOGGLE_ROW_NAME_GAP = 2;
   private static final int TOGGLE_ROW_BOTTOM_PADDING = 4;
-
-  static final int OPERATOR_PERMISSION_LEVEL = 2;
 
   static final String IN_WORLD_ABOUT_BODY = LootLockLang.SETTINGS_ABOUT_IN_WORLD;
 
@@ -406,7 +405,7 @@ public final class SettingsTabView {
     if (client == null || client.player == null) {
       return false;
     }
-    return client.player.hasPermissionLevel(OPERATOR_PERMISSION_LEVEL);
+    return client.player.hasPermissionLevel(LootLockConstants.OPERATOR_PERMISSION_LEVEL);
   }
 
   public static boolean isPolicySwitchReadOnly(MinecraftClient client) {

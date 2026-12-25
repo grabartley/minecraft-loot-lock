@@ -7,6 +7,7 @@ import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.data.RuleEntry;
 import com.grahambartley.lootlock.server.ServerPolicyService;
+import com.grahambartley.lootlock.text.LootLockLang;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 public final class ClientToServerPackets {
@@ -228,8 +230,11 @@ public final class ClientToServerPackets {
       ServerToClientPackets.sendAuthoritativeSync(player);
       return;
     }
-    ServerPolicyService.updateAllowDeleteRejectedItems(
-        player.getServer(), payload.allowDeleteRejectedItems());
+    if (!ServerPolicyService.updateAllowDeleteRejectedItems(
+        player.getServer(), payload.allowDeleteRejectedItems())) {
+      player.sendMessage(Text.translatable(LootLockLang.COMMAND_POLICY_ERROR_PERSIST));
+      return;
+    }
     for (ServerPlayerEntity connectedPlayer :
         player.getServer().getPlayerManager().getPlayerList()) {
       ServerToClientPackets.sendAuthoritativeSync(connectedPlayer);

@@ -10,6 +10,8 @@ import com.grahambartley.lootlock.LootLock;
 import com.grahambartley.lootlock.config.ConfigPaths;
 import com.grahambartley.lootlock.config.LootLockConfig;
 import com.mojang.authlib.GameProfile;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
@@ -64,6 +66,18 @@ class ServerPolicyServiceTest {
         allowDelete,
         LootLockConfig.load(new ConfigPaths(worldDir).getServerPolicyPath())
             .allowDeleteRejectedItems());
+  }
+
+  @Test
+  void failedSaveKeepsThePolicyInForce() throws IOException {
+    MinecraftServer server = mock(MinecraftServer.class);
+    when(server.getSavePath(WorldSavePath.ROOT)).thenReturn(worldDir);
+    Files.createDirectories(new ConfigPaths(worldDir).getServerPolicyPath());
+
+    boolean updated = ServerPolicyService.updateAllowDeleteRejectedItems(server, false);
+
+    assertFalse(updated);
+    assertTrue(LootLock.SERVER_CONFIG.allowDeleteRejectedItems());
   }
 
   @Test

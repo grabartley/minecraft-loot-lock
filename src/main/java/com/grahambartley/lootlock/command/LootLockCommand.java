@@ -1,5 +1,6 @@
 package com.grahambartley.lootlock.command;
 
+import com.grahambartley.lootlock.LootLockConstants;
 import com.grahambartley.lootlock.data.FilterMode;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.text.LootLockLang;
@@ -221,11 +222,15 @@ public final class LootLockCommand {
                                                 ctx, RuleCommandHandlers::handleRuleClear)))))
             .then(
                 CommandManager.literal("player")
-                    .requires(source -> source.hasPermissionLevel(2))
+                    .requires(
+                        source ->
+                            source.hasPermissionLevel(LootLockConstants.OPERATOR_PERMISSION_LEVEL))
                     .then(playerTargetSubtree()))
             .then(
                 CommandManager.literal("policy")
-                    .requires(source -> source.hasPermissionLevel(2))
+                    .requires(
+                        source ->
+                            source.hasPermissionLevel(LootLockConstants.OPERATOR_PERMISSION_LEVEL))
                     .executes(SettingsCommandHandlers::policyStatus)
                     .then(
                         CommandManager.literal("allowDeleteRejectedItems")
@@ -450,7 +455,7 @@ public final class LootLockCommand {
     sendKey(source, LootLockLang.COMMAND_HELP_LINE_RULE_REMOVE_TAG);
     sendKey(source, LootLockLang.COMMAND_HELP_LINE_RULE_LIST);
     sendKey(source, LootLockLang.COMMAND_HELP_LINE_RULE_CLEAR);
-    if (source.hasPermissionLevel(2)) {
+    if (source.hasPermissionLevel(LootLockConstants.OPERATOR_PERMISSION_LEVEL)) {
       sendKey(source, LootLockLang.COMMAND_HELP_LINE_PLAYER);
       sendKey(source, LootLockLang.COMMAND_HELP_LINE_POLICY);
     }

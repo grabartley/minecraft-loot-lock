@@ -64,11 +64,6 @@ class SettingsTabViewTest {
     assertFalse(label.getString().isEmpty());
   }
 
-  @Test
-  void operatorPermissionLevelIsTwo() {
-    assertEquals(2, SettingsTabView.OPERATOR_PERMISSION_LEVEL);
-  }
-
   @ParameterizedTest(name = "integrated={0}, operator={1} -> readOnly={2}")
   @CsvSource({
     "true,  false, false",
