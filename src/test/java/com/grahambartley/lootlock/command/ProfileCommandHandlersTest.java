@@ -20,6 +20,8 @@ import com.grahambartley.lootlock.network.PacketLimits;
 import com.grahambartley.lootlock.server.ServerPlayerDataManager;
 import com.grahambartley.lootlock.share.ProfileShareCodec;
 import com.grahambartley.lootlock.text.LootLockLang;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +30,7 @@ import java.util.stream.Stream;
 import net.minecraft.Bootstrap;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.HoverEvent;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
 import org.junit.jupiter.api.BeforeAll;
@@ -354,11 +357,38 @@ class ProfileCommandHandlersTest {
         List.of(new RuleEntry("minecraft:wheat")));
   }
 
-  @SuppressWarnings("unchecked")
+  @Test
+  void exportReadsInEnglishWithoutTheMod() {
+    String name = data.getActiveProfile().orElseThrow().getName();
+    List<String> lines =
+        LootLockTestLanguage.readWithoutTheMod(
+            () -> {
+              ProfileCommandHandlers.handleProfileExport(source, state(true), name);
+              List<Text> sent = new ArrayList<>(feedbackTexts());
+              sent.add(
+                  sent.get(1).getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT));
+              return sent;
+            });
+
+    String code = lines.get(1);
+    assertEquals(
+        List.of(
+            "Share code for profile '" + name + "' (click to copy):",
+            code,
+            "Encoded 0 rules into " + code.length() + " chars.",
+            "Click to copy"),
+        lines);
+  }
+
   private List<String> feedbackKeys() {
+    return feedbackTexts().stream().map(ProfileCommandHandlersTest::translationKey).toList();
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<Text> feedbackTexts() {
     ArgumentCaptor<Supplier<Text>> captor = ArgumentCaptor.forClass(Supplier.class);
     verify(source, atLeast(0)).sendFeedback(captor.capture(), anyBoolean());
-    return captor.getAllValues().stream().map(supplier -> translationKey(supplier.get())).toList();
+    return captor.getAllValues().stream().map(Supplier::get).toList();
   }
 
   private String sentErrorKey() {

@@ -16,6 +16,7 @@ import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RuleEntry;
 import com.grahambartley.lootlock.server.ServerPlayerDataManager;
 import com.grahambartley.lootlock.text.LootLockLang;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -139,32 +140,45 @@ class RuleCommandHandlersTest {
             "add unknown item",
             (RuleHandler) RuleCommandHandlers::handleRuleAdd,
             "lootlock:not_an_item",
-            LootLockLang.COMMAND_ERROR_UNKNOWN_ITEM),
+            LootLockLang.COMMAND_ERROR_UNKNOWN_ITEM,
+            "Unknown item id: lootlock:not_an_item"),
         Arguments.of(
             "add existing item",
             (RuleHandler) RuleCommandHandlers::handleRuleAdd,
             "minecraft:stone",
-            LootLockLang.COMMAND_ERROR_RULE_EXISTS),
+            LootLockLang.COMMAND_ERROR_RULE_EXISTS,
+            "Rule already exists for: minecraft:stone"),
         Arguments.of(
             "remove missing item",
             (RuleHandler) RuleCommandHandlers::handleRuleRemove,
             "minecraft:dirt",
-            LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND),
+            LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND,
+            "Rule not found for: minecraft:dirt"),
         Arguments.of(
             "remove missing tag",
             (RuleHandler) RuleCommandHandlers::handleRuleRemoveTag,
             "minecraft:logs",
-            LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND));
+            LootLockLang.COMMAND_ERROR_RULE_NOT_FOUND,
+            "Rule not found for: #minecraft:logs"));
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("rejectedMutations")
   void ruleMutationsRejectInvalidRequests(
-      String label, RuleHandler handler, String argument, String expectedError) {
-    int result = handler.apply(source, state(true), Identifier.of(argument));
+      String label,
+      RuleHandler handler,
+      String argument,
+      String expectedError,
+      String expectedWithoutTheMod) {
+    List<String> withoutTheMod =
+        LootLockTestLanguage.readWithoutTheMod(
+            () -> {
+              assertEquals(0, handler.apply(source, state(true), Identifier.of(argument)));
+              return List.of(sentError());
+            });
 
-    assertEquals(0, result);
-    assertEquals(expectedError, sentErrorKey());
+    assertEquals(expectedError, translationKey(sentError()));
+    assertEquals(List.of(expectedWithoutTheMod), withoutTheMod);
     assertEquals(List.of(new RuleEntry("minecraft:stone")), profile.getRules());
     verify(dataManager, never()).markDirty(any(UUID.class), anyLong());
   }
@@ -232,10 +246,10 @@ class RuleCommandHandlersTest {
     return captor.getAllValues().stream().map(supplier -> translationKey(supplier.get())).toList();
   }
 
-  private String sentErrorKey() {
+  private Text sentError() {
     ArgumentCaptor<Text> error = ArgumentCaptor.forClass(Text.class);
     verify(source).sendError(error.capture());
-    return translationKey(error.getValue());
+    return error.getValue();
   }
 
   private static String translationKey(Text text) {

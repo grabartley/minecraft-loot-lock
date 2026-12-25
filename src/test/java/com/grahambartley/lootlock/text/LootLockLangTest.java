@@ -12,9 +12,41 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.Bootstrap;
+import net.minecraft.SharedConstants;
+import net.minecraft.text.Text;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class LootLockLangTest {
+
+  @BeforeAll
+  static void bootstrap() {
+    SharedConstants.createGameVersion();
+    Bootstrap.initialize();
+  }
+
+  @Test
+  void serverTextReadsInEnglishWithoutTheMod() {
+    assertEquals(
+        List.of("Loot Lock mode set to Denylist for profile 'Mining'."),
+        LootLockTestLanguage.readWithoutTheMod(LootLockLangTest::modeMessage));
+  }
+
+  @Test
+  void serverTextReadsInTheLanguageOfAClientWithTheMod() {
+    assertEquals(
+        List.of("Modo do Loot Lock definido como Lista bloqueada para o perfil 'Mining'."),
+        LootLockTestLanguage.readInPortuguese(LootLockLangTest::modeMessage));
+  }
+
+  private static List<Text> modeMessage() {
+    return List.of(
+        LootLockLang.serverText(
+            LootLockLang.COMMAND_MODE_SELF,
+            LootLockLang.serverText(LootLockLang.MODE_DENYLIST),
+            "Mining"));
+  }
 
   @Test
   void everyConstantKeyHasAValueInEnUs() {

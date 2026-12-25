@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -17,6 +17,7 @@ import com.grahambartley.lootlock.data.LootLockProfile;
 import com.grahambartley.lootlock.data.RejectedItemAction;
 import com.grahambartley.lootlock.data.RuleEntry;
 import com.grahambartley.lootlock.server.ServerPolicyService;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 class ClientToServerPacketsTest {
@@ -424,8 +426,19 @@ class ClientToServerPacketsTest {
           .when(() -> ServerPolicyService.updateAllowDeleteRejectedItems(server, false))
           .thenReturn(saved);
 
-      ClientToServerPackets.handleUpdateServerPolicy(
-          player, new ClientToServerPackets.UpdateServerPolicyPayload(false));
+      List<String> withoutTheMod =
+          LootLockTestLanguage.readWithoutTheMod(
+              () -> {
+                ClientToServerPackets.handleUpdateServerPolicy(
+                    player, new ClientToServerPackets.UpdateServerPolicyPayload(false));
+                ArgumentCaptor<Text> messages = ArgumentCaptor.forClass(Text.class);
+                verify(player, atLeast(0)).sendMessage(messages.capture());
+                return messages.getAllValues();
+              });
+
+      assertEquals(
+          reportsError ? List.of("Failed to persist server policy update.") : List.of(),
+          withoutTheMod);
 
       policy.verify(
           () -> ServerPolicyService.updateAllowDeleteRejectedItems(server, false),
@@ -436,7 +449,6 @@ class ClientToServerPacketsTest {
       packets.verify(
           () -> ServerToClientPackets.sendAuthoritativeSync(player), times(syncsEveryone ? 0 : 1));
     }
-    verify(player, times(reportsError ? 1 : 0)).sendMessage(any(Text.class));
   }
 
   private static LootLockPlayerData createDataWithNProfiles(int count) {

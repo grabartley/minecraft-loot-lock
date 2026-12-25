@@ -21,7 +21,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Language;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -117,7 +116,7 @@ public final class PickupGuard {
   private static Text actionBarMessage(List<NoticeKey> notices) {
     NoticeKey first = notices.getFirst();
     MutableText message =
-        readableWithoutTheMod(LootLockLang.BLOCKED_CHAT, verb(first), itemName(first));
+        LootLockLang.serverText(LootLockLang.BLOCKED_CHAT, verb(first), itemName(first));
     int named = Math.min(notices.size(), MAX_NAMED_ITEMS);
     for (int i = 1; i < named; i++) {
       NoticeKey notice = notices.get(i);
@@ -134,16 +133,12 @@ public final class PickupGuard {
   }
 
   private static Text verb(NoticeKey notice) {
-    return readableWithoutTheMod(
+    return LootLockLang.serverText(
         notice.deleted() ? LootLockLang.BLOCKED_DELETED : LootLockLang.BLOCKED_BLOCKED);
   }
 
   private static Text itemName(NoticeKey notice) {
     return Registries.ITEM.get(notice.itemId()).getName();
-  }
-
-  private static MutableText readableWithoutTheMod(String key, Object... args) {
-    return Text.translatableWithFallback(key, Language.getInstance().get(key), args);
   }
 
   private record NoticeKey(Identifier itemId, boolean deleted) {}

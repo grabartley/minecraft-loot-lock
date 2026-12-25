@@ -12,9 +12,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.network.ServerToClientPackets;
+import com.grahambartley.lootlock.text.LootLockTestLanguage;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.Bootstrap;
@@ -27,11 +27,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerManager;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.StringVisitable;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Language;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,36 +43,6 @@ class PickupGuardNoticeTest {
   private static final int FIRST_TICK = 100;
   private static final int WINDOW_END = 140;
   private static final int MINUTES_LATER = 6000;
-
-  private static final Language CLIENT_LANGUAGE = Language.getInstance();
-  private static final Language SERVER_LANGUAGE =
-      new Language() {
-        private final Map<String, String> modWords =
-            Map.of(
-                "loot-lock.blocked.chat", "[LootLock] %s %s",
-                "loot-lock.blocked.blocked", "Blocked",
-                "loot-lock.blocked.deleted", "Deleted");
-
-        @Override
-        public String get(String key, String fallback) {
-          return modWords.getOrDefault(key, CLIENT_LANGUAGE.get(key, fallback));
-        }
-
-        @Override
-        public boolean hasTranslation(String key) {
-          return modWords.containsKey(key) || CLIENT_LANGUAGE.hasTranslation(key);
-        }
-
-        @Override
-        public boolean isRightToLeft() {
-          return false;
-        }
-
-        @Override
-        public OrderedText reorder(StringVisitable text) {
-          return CLIENT_LANGUAGE.reorder(text);
-        }
-      };
 
   private final MinecraftServer server = mock(MinecraftServer.class);
   private final PlayerManager playerManager = mock(PlayerManager.class);
@@ -118,7 +85,6 @@ class PickupGuardNoticeTest {
 
   @AfterEach
   void restore() {
-    Language.setInstance(CLIENT_LANGUAGE);
     packets.close();
   }
 
@@ -306,18 +272,20 @@ class PickupGuardNoticeTest {
     packets
         .when(() -> ServerToClientPackets.sendBlockedNotice(any(), any(), anyInt(), anyBoolean()))
         .thenReturn(false);
-    Language.setInstance(SERVER_LANGUAGE);
-    guard.notifyBlocked(player, drop(Items.COBBLESTONE, 1), false);
-    left.forEach(item -> guard.notifyBlocked(player, drop(item, 1), false));
-    deleted.forEach(item -> guard.notifyBlocked(player, drop(item, 1), true));
-    runTicksUntil(WINDOW_END + 1);
+    List<String> withoutTheMod =
+        LootLockTestLanguage.readWithoutTheMod(
+            () -> {
+              guard.notifyBlocked(player, drop(Items.COBBLESTONE, 1), false);
+              left.forEach(item -> guard.notifyBlocked(player, drop(item, 1), false));
+              deleted.forEach(item -> guard.notifyBlocked(player, drop(item, 1), true));
+              runTicksUntil(WINDOW_END + 1);
 
-    ArgumentCaptor<Text> messages = ArgumentCaptor.forClass(Text.class);
-    verify(player, times(2)).sendMessage(messages.capture(), eq(true));
-    Language.setInstance(CLIENT_LANGUAGE);
-    assertEquals(
-        List.of("[LootLock] Blocked Cobblestone", expected),
-        messages.getAllValues().stream().map(Text::getString).toList());
+              ArgumentCaptor<Text> messages = ArgumentCaptor.forClass(Text.class);
+              verify(player, times(2)).sendMessage(messages.capture(), eq(true));
+              return messages.getAllValues();
+            });
+
+    assertEquals(List.of("[LootLock] Blocked Cobblestone", expected), withoutTheMod);
   }
 
   private void runTicksUntil(int tick) {
