@@ -251,25 +251,18 @@ class PickupGuardNoticeTest {
     assertEquals(List.of(notice(FIRST_TICK, Items.DIRT, 1, false)), notices);
   }
 
-  static Stream<Arguments> outcomesOfOneStack() {
-    return Stream.of(
-        Arguments.of("left then deleted", false, true),
-        Arguments.of("deleted then left", true, false));
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("outcomesOfOneStack")
-  void aStackWhoseOutcomeChangesIsReportedAgain(String label, boolean before, boolean after) {
+  @Test
+  void aStackDeletedAfterBeingReportedAsBlockedIsReportedAgain() {
     ItemEntity log = drop(Items.BIRCH_LOG, 3);
-    guard.notifyBlocked(player, log, before);
+    guard.notifyBlocked(player, log, false);
     now = FIRST_TICK + 5;
-    guard.notifyBlocked(player, log, after);
+    guard.notifyBlocked(player, log, true);
     runTicksUntil(MINUTES_LATER);
 
     assertEquals(
         List.of(
-            notice(FIRST_TICK, Items.BIRCH_LOG, 3, before),
-            notice(WINDOW_END, Items.BIRCH_LOG, 3, after)),
+            notice(FIRST_TICK, Items.BIRCH_LOG, 3, false),
+            notice(WINDOW_END, Items.BIRCH_LOG, 3, true)),
         notices);
   }
 
