@@ -98,6 +98,12 @@ public final class LootLockInventoryPanel {
     return open && activeTab == PanelTab.RULES && rulesView.isSearchFieldFocused();
   }
 
+  public void releaseTextFocusOnClickOutside(
+      Screen host, double mouseX, double mouseY, int button) {
+    dropdown.closeOnClickOutside(mouseX, mouseY);
+    rulesView.blurSearchOnClickOutside(host, mouseX, mouseY, button);
+  }
+
   public boolean handleMouseScroll(double mouseX, double mouseY, double amount) {
     if (!open) {
       return false;

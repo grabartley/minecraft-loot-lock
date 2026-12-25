@@ -192,24 +192,31 @@ final class ProfileDropdown {
     }
   }
 
-  boolean handleMouseClick(double mouseX, double mouseY, int button) {
-    if (!panelOpen.getAsBoolean() || !open) {
-      return false;
+  void closeOnClickOutside(double mouseX, double mouseY) {
+    if (!panelOpen.getAsBoolean()
+        || !open
+        || contains(frameX, frameY, frameW, frameH, mouseX, mouseY)) {
+      return;
     }
-    if (!contains(frameX, frameY, frameW, frameH, mouseX, mouseY)) {
-      if (isInlineRenameActive()) {
-        commitInlineRename();
-      }
-      if (toggleWidget == null
-          || !contains(
-              toggleWidget.getX(),
-              toggleWidget.getY(),
-              toggleWidget.getWidth(),
-              toggleWidget.getHeight(),
-              mouseX,
-              mouseY)) {
-        close();
-      }
+    if (isInlineRenameActive()) {
+      commitInlineRename();
+    }
+    if (toggleWidget == null
+        || !contains(
+            toggleWidget.getX(),
+            toggleWidget.getY(),
+            toggleWidget.getWidth(),
+            toggleWidget.getHeight(),
+            mouseX,
+            mouseY)) {
+      close();
+    }
+  }
+
+  boolean handleMouseClick(double mouseX, double mouseY, int button) {
+    if (!panelOpen.getAsBoolean()
+        || !open
+        || !contains(frameX, frameY, frameW, frameH, mouseX, mouseY)) {
       return false;
     }
     if (renameField != null

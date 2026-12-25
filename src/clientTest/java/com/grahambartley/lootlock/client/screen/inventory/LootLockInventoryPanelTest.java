@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import com.grahambartley.lootlock.client.LootLockClient;
 import com.grahambartley.lootlock.data.FilterMode;
@@ -17,17 +20,26 @@ import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 import net.minecraft.Bootstrap;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.sound.SoundManager;
+import net.minecraft.text.Text;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 class LootLockInventoryPanelTest {
+  private static final double DROPDOWN_TITLE_X = 45;
+  private static final double DROPDOWN_TITLE_Y = 75;
 
   private LongSupplier originalClock;
   private AtomicLong now;
@@ -200,6 +212,36 @@ class LootLockInventoryPanelTest {
   @Test
   void handleInlineRenameCharReturnsFalseWhenInactive() {
     assertFalse(panel.handleInlineRenameChar('e', 0));
+  }
+
+  @ParameterizedTest(name = "button {0} outside both keeps search focus: {1}")
+  @CsvSource({"0, false", "1, true"})
+  void clickOutsideClosesDropdownAndReleasesSearchOnLeftClick(int button, boolean keepsSearch) {
+    MinecraftClient game = mock(MinecraftClient.class);
+    when(game.getSoundManager()).thenReturn(mock(SoundManager.class));
+    try (MockedStatic<MinecraftClient> client = mockStatic(MinecraftClient.class)) {
+      client.when(MinecraftClient::getInstance).thenReturn(game);
+      Screen host = new Screen(Text.empty()) {};
+      List<ClickableWidget> widgets = new ArrayList<>();
+      panel.attach(host, 0, 0, widgets::add);
+      panel.setTab(PanelTab.RULES);
+      panel.setOpen(true);
+      ProfilePill pill = firstOf(widgets, ProfilePill.class);
+      pill.onClick(pill.getX(), pill.getY());
+      host.setFocused(firstOf(widgets, TextFieldWidget.class));
+      assertTrue(panel.handleDropdownMouseClick(DROPDOWN_TITLE_X, DROPDOWN_TITLE_Y, 0));
+      assertTrue(panel.isSearchFieldFocused());
+
+      panel.releaseTextFocusOnClickOutside(host, 900, 900, button);
+
+      assertFalse(panel.handleDropdownMouseClick(DROPDOWN_TITLE_X, DROPDOWN_TITLE_Y, 0));
+      assertEquals(keepsSearch, panel.isSearchFieldFocused());
+    }
+  }
+
+  private static <T extends ClickableWidget> T firstOf(
+      List<ClickableWidget> widgets, Class<T> type) {
+    return widgets.stream().filter(type::isInstance).map(type::cast).findFirst().orElseThrow();
   }
 
   static Stream<Arguments> summaryAccentCases() {
