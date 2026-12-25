@@ -133,7 +133,7 @@ public final class LootLockReiClientPlugin implements REIClientPlugin {
     @Override
     public Stream<BoundsProvider> getDraggableAcceptingBounds(
         DraggingContext<Screen> context, DraggableStack stack) {
-      if (itemOf(stack.getStack()).isEmpty() || !RecipeViewerBridge.canAdd()) {
+      if (!RecipeViewerBridge.canAdd(itemOf(stack.getStack()))) {
         return Stream.empty();
       }
       return RecipeViewerBridge.panelArea(context.getScreen())
